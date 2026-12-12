@@ -32,7 +32,7 @@ def normalize(v):
 
 def tube(axis, radius, normal, depth, sides):
     """Sweep a tapered elliptical section along a sampled curve."""
-    tangent = normalize(np.gradient(axis, axis=0))
+    tangent = normalize(np.gradient(axis, axis=-2))
     if normal is None:
         # On the crown the tangent turns from +Y to -Z. Keep the width
         # along X to avoid a frame flip where the curve turns downward.
@@ -41,14 +41,15 @@ def tube(axis, radius, normal, depth, sides):
         across = normalize(np.cross(tangent, normal))
     outward = np.cross(across, tangent)
     a = (np.arange(sides) * 2 * pi / sides)[None, :, None]
-    section = np.sin(a) * across[:, None] + depth * np.cos(a) * outward[:, None]
-    return axis[:, None] + section * radius[:, None, None]
+    section = np.sin(a) * across[..., None, :] + depth * np.cos(a) * outward[..., None, :]
+    return axis[..., None, :] + section * radius[..., None, None]
 
 
 class Surface:
     """Accumulate structured grids. Each vertex belongs to one articulation."""
 
-    def __init__(self):
+    def __init__(self, groom=None):
+        self.groom = groom
         self.points = []
         self.quads = []
         self.colors = []
@@ -60,20 +61,22 @@ class Surface:
 
     def grid(self, mat, x, y, z, *, bone="head", wrap=False, reverse=False, tint=1.0, comb=None):
         xyz = np.stack(np.broadcast_arrays(x, y, z), axis=-1)
-        rows, cols, _ = xyz.shape
+        # Leading batch dimension keeps neighbouring strips disconnected.
+        rows, cols, _ = xyz.shape[-3:]
         start = self.count
-        self.count += rows * cols
+        self.count += xyz.size // 3
         section = slice(start, self.count)
-        self.points.append(xyz.reshape(-1, 3))
+        self.points.extend(xyz.reshape(-1, rows * cols, 3))
         if comb is not None:
-            flow = normalize(np.gradient(xyz, axis=0))
+            flow = normalize(np.gradient(xyz, axis=-3))
             self.guides.append((section, comb.reshape(-1, 3), flow.reshape(-1, 3)))
         self.colors.append(np.broadcast_to(tint, xyz.shape).reshape(-1, 3))
-        ids = np.arange(start, self.count, dtype=np.int32).reshape(rows, cols)
-        a = ids[:-1]
-        b = np.roll(a, -1, axis=1)
-        if not wrap:
-            a, b = a[:, :-1], b[:, :-1]
+        ids = np.arange(start, self.count, dtype=np.int32).reshape(-1, rows, cols)
+        a = ids[:, :-1]
+        if wrap:
+            b = np.roll(a, -1, axis=-1)
+        else:
+            a, b = a[..., :-1], a[..., 1:]
         quads = np.stack((a, b, b + cols, a + cols), axis=-1).reshape(-1, 4)
         self.quads.append(quads[:, ::-1] if reverse else quads)
         self.materials.append((mat, len(quads)))
@@ -332,15 +335,17 @@ def makeup(x, z, size):
 
     cheek = wash((r - 2.56) / 1.32, (z - 90.47 - 0.22 * (r - 2.56)) / 0.57)
     shine = wash((r - 1.96) / 0.94, (z - 91.08) / 0.27)
-    socket = wash(t / 1.04, (z - 92.56 + 0.24 * t**2) / 0.56)
-    wing = wash((t - 0.89) / 0.51, (z - 92.18) / 0.49)
+    socket = wash(t / 1.03, (z - 92.61 + 0.28 * t**2) / 0.44)
+    lower = wash((t - 0.24) / 0.79, (z - 91.39 - 0.31 * t**2) / 0.18)
+    wing = wash((t - 0.82) / 0.46, (z - 92.17) / 0.46)
     bridge = wash(r / 0.24, (z - 90.14) / 0.298)
     return (
         1
         - cheek * [0.006, 0.19, 0.146]
         + shine * [0.13, 0.09, 0.11]
-        - socket * [0.076, 0.38, 0.3]
-        - wing * [0.26, 0.49, 0.415]
+        - socket * [0.085, 0.43, 0.37]
+        - lower * [0.045, 0.21, 0.18]
+        - wing * [0.29, 0.56, 0.46]
         + bridge * [0.132, 0.11, 0.11]
     )
 
@@ -353,6 +358,8 @@ def face(m):
     y = np.where(np.cos(a) > 0, face_y(x, z), 0.5 * (front + back - (back - front) * np.cos(a)))
     tint = np.where((np.cos(a) > 0)[:, None], makeup(x, z, m.eye_size), 1.0)
     m.grid("Skin", x, y, z, wrap=True, tint=tint)
+    if m.groom:
+        m.groom.skin = m.points[-1].reshape(*x.shape, 3)
     for side, s in (("left", 1), ("right", -1)):
         m.lock(
             "Skin",
@@ -370,46 +377,53 @@ def face(m):
 
 def eyelashes(m, side, s, t, lid, *, lower=False):
     """Grow small fans from the actual open and closed liner surfaces."""
+
     opened, closed = lid
-    # Upper tufts share a direction at the base, then split as they curl.
     centers = (
-        (-0.45, -0.25, -0.09, 0.08, 0.21, 0.37, 0.44, 0.57, 0.68, 0.74, 0.84, 0.93)
-        if lower else
-        (-0.71, -0.5, -0.32, -0.13, 0.04, 0.21, 0.35, 0.49, 0.61, 0.74, 0.84, 0.93)
+        (0.14, 0.32, 0.46, 0.55, 0.71, 0.83, 0.91)
+        if lower
+        else (-0.52, -0.29, -0.09, 0.11, 0.24, 0.44, 0.55, 0.72, 0.86, 0.94)
     )
+    # Sweep both poses and all fans in one batch, retaining per-strand morph slices.
+    i, j = np.indices((len(centers), 1 if lower else 3)).reshape(2, -1, 1)
+    if not lower:
+        j -= 1
+    center = np.asarray(centers)[i]
+    phase = 2.4 * i + 1.7 * j + 0.3 * s
     u = np.linspace(0, 1, 5)
-    for i, center in enumerate(centers):
-        for j in ((0,) if lower else (-1, 0, 1)):
-            # Deterministic variation keeps rebuilds and expression keys aligned.
-            phase = 2.4 * i + 1.7 * j + 0.3 * s
-            a = center + 0.029 * j
-            idx = np.searchsorted(t, a)
-            f = (a - t[idx - 1]) / (t[idx] - t[idx - 1])
-            length = (0.95 + 0.1 * np.sin(phase)) * (1 - 0.19 * abs(j))
-            if lower:
-                length *= 0.23 - 0.12 * (center - 0.45) ** 2
-            else:
-                length *= 0.67 - 0.29 * (center - 0.49) ** 2
-            fan = 0.24 + 0.74 * center + 0.08 * np.cos(phase)
-            dx = s * length * (fan * u + j * (0.26 * u**2 - 0.18 * u))
-            forward = length * (1.31 * u - 0.69 * u**2)
-            lift = length * (0.27 * u + (0.76 - 0.34 * center**2) * u**2)
-            thickness = 0.022 if lower else (0.045 if j == 0 else 0.029)
-            radius = thickness * (1 + 0.13 * np.sin(phase)) * (1 - 0.968 * u) ** 1.3
-
-            def curve(surface, dz):
-                row = surface[len(surface) // 2]
-                root = row[idx - 1] * (1 - f) + row[idx] * f
-                axis = root + np.column_stack((dx, -forward, dz))
-                return tube(axis, radius, (0, 0, 1), 0.86, 3)
-
-            xyz = curve(opened, -lift if lower else lift)
-            target = curve(closed, -lift if lower else 0.63 * lift - 0.62 * length * u)
-            section = m.grid(
-                "Brow" if lower else "Lashes", *np.moveaxis(xyz, -1, 0),
-                wrap=True, bone=side + "Eye", tint=(0.78 + 0.58 * u)[:, None, None],
-            )
-            m.morphs["blink" + side.title()].append((section, target))
+    length = (0.95 + 0.1 * np.sin(phase)) * (1 - 0.19 * abs(j))
+    if lower:
+        length *= 0.17 - 0.15 * (center - 0.65) ** 2
+    else:
+        length *= 0.51 - 0.27 * (center - 0.72) ** 2
+    fan = 0.51 + 0.63 * center + 0.10 * np.cos(phase)
+    dx = s * length * (fan * (0.42 * u + 0.58 * u**2) + j * (0.21 * u**2 - 0.25 * u))
+    forward = length * (1.31 * u - 0.69 * u**2)
+    lift = length * (0.8 * u - (0.09 + 0.23 * center**2) * u**2)
+    thickness = 0.028 if lower else np.where(j == 0, 0.082, 0.045)
+    radius = thickness * (1 + 0.13 * np.sin(phase)) * (1 - 0.968 * u) ** 1.3
+    closed_lift = -0.68 * lift if lower else 0.60 * lift - 0.71 * length * u
+    a = (center + 0.036 * j).ravel()
+    rows = np.stack((opened, closed))[:, len(opened) // 2]
+    idx = np.searchsorted(t, a)
+    f = ((a - t[idx - 1]) / (t[idx] - t[idx - 1]))[:, None]
+    roots = rows[:, idx - 1] * (1 - f) + rows[:, idx] * f
+    dz = np.stack((-lift if lower else lift, closed_lift))
+    axes = roots[:, :, None] + np.stack(np.broadcast_arrays(dx, -forward, dz), axis=-1)
+    poses = tube(axes, radius, (0, 0, 1), 0.86, 3)
+    tint = (0.78 + 0.58 * u)[:, None, None]
+    section = m.grid(
+        "Brow" if lower else "Lashes",
+        *np.moveaxis(poses[0], -1, 0),
+        wrap=True,
+        bone=side + "Eye",
+        tint=tint,
+    )
+    stride = poses.shape[2] * poses.shape[3]
+    m.morphs["blink" + side.title()].extend(
+        (slice(start, start + stride), target)
+        for start, target in zip(range(section.start, section.stop, stride), poses[1], strict=True)
+    )
 
 
 def eye(m, s, side):
@@ -422,30 +436,37 @@ def eye(m, s, side):
         y = face_y(x, z) - offset - bulge
         section = m.grid(mat, x, y, z, bone=side + "Eye", reverse=s < 0, tint=tint)
         closed = 91.77 + 0.17 * t**2
-        nz = closed + (z - 92.38) * (0.53 if lid else 0.02)
+        if lid:
+            # Meet at a shared seam even where the inner liner is hair-thin.
+            nz = closed + (-0.53 if mat == "Brow" else 0.53) * (z - z[0])
+        else:
+            nz = closed + (z - 92.38) * 0.02
         target = np.stack(
             np.broadcast_arrays(x, face_y(x, nz) - (0.136 if lid else -0.027), nz), axis=-1
         )
         m.morphs["blink" + side.title()].append((section, target))
-        return np.stack(np.broadcast_arrays(x, y, z), axis=-1), target
+        if lid:
+            if m.groom:
+                m.groom.lid_starts.setdefault((side, mat), section.start + len(t))
+            return np.stack(np.broadcast_arrays(x, y, z), axis=-1), target
 
     t = np.linspace(-0.999, 0.999, 33)
     v = np.linspace(0, 1, 9)[:, None]
     h = np.maximum(0, 1 - t * t) ** 0.78
-    upper = 92 + 0.083 * t + 0.496 * h
-    lower = 92 + 0.083 * t - 0.373 * h
+    upper = 92 + 0.086 * t + 0.424 * h
+    lower = 92 + 0.086 * t - (0.312 + 0.074 * t) * h
     patch(
         "Ivory", t, lower + v * (upper - lower), 0.033, 1 - v[..., None] ** 3 * [0.51, 0.53, 0.38]
     )
     # Radial fibres, dark limbus, a luminous amber crescent and a cast lid shadow.
     u = np.linspace(-0.999, 0.999, 53)
     center = -0.055
-    t_iris = 0.462 * u + center
+    t_iris = 0.477 * u + center
     arc = np.sqrt(1 - u**2)
-    top = np.minimum(92.086 + 0.652 * arc, np.interp(t_iris, t, upper))
-    bottom = np.maximum(92.086 - 0.652 * arc, np.interp(t_iris, t, lower))
+    top = np.minimum(92.086 + 0.608 * arc, np.interp(t_iris, t, upper))
+    bottom = np.maximum(92.086 - 0.608 * arc, np.interp(t_iris, t, lower))
     z = bottom + np.linspace(0, 1, 21)[:, None] * (top - bottom)
-    vertical = (z - 92.086) / 0.652
+    vertical = (z - 92.086) / 0.608
     rad = np.hypot(u, vertical)
     angle = np.arctan2(vertical, u)
     fibres = (
@@ -453,9 +474,9 @@ def eye(m, s, side):
         + 0.095 * np.sin(18 * angle - 4 * rad)
         + 0.159 * np.sin(49 * angle)
     )
-    glow = np.exp(-(((rad - 0.619) / 0.177) ** 2)) * np.clip(-vertical * 2.9, 0, 1)
-    light = np.clip((92.39 - z) * 1.41, 0, 1)
-    amber = light**1.6 * (0.88 + fibres) + glow * (0.42 + fibres)
+    glow = np.exp(-(((rad - 0.573) / 0.182) ** 2)) * np.clip(-vertical * 2.9, 0, 1)
+    light = np.clip((92.35 - z) * 1.54, 0, 1)
+    amber = light**1.6 * (0.82 + fibres) + glow * (0.34 + fibres)
     iris = np.stack(
         [0.063 + amber * 1.13, 0.025 + amber**2, 0.135 + 0.28 * amber + 0.49 * glow], axis=-1
     )
@@ -465,54 +486,99 @@ def eye(m, s, side):
 
     def dot(mat, cx, cz, w, h, d, n=9):
         q = np.linspace(-0.999, 0.999, n)
-        patch(mat, cx + q * w, cz + np.linspace(-1, 1, 7 if w > 0.1 else 3)[:, None] * h * np.sqrt(1 - q * q), d)
+        patch(
+            mat,
+            cx + q * w,
+            cz + np.linspace(-1, 1, 7 if w > 0.1 else 3)[:, None] * h * np.sqrt(1 - q * q),
+            d,
+        )
 
-    dot("Wine", center, 92.11, 0.189, 0.286, 0.083, 17)
-    dot("Lashes", center, 92.14, 0.164, 0.264, 0.098, 17)
-    dot("Glint", center - s * 0.229, 92.255, 0.083, 0.093, 0.143, 13)
-    dot("Glint", center - s * 0.124, 92.138, 0.026, 0.029, 0.14)
-    dot("Glint", center + s * 0.227, 91.97, 0.042, 0.051, 0.14)
-    for a, r in [(-0.18, 0.032), (-0.10, 0.023), (0.051, 0.035), (0.163, 0.022), (0.278, 0.029)]:
-        dot("Honey", center + s * a, 91.736 + 1.65 * a * a, r, r * 1.75, 0.111, n=6)
+    dot("Wine", center, 92.11, 0.164, 0.249, 0.083, 17)
+    dot("Lashes", center, 92.13, 0.146, 0.223, 0.098, 17)
+    dot("Glint", center - s * 0.179, 92.202, 0.066, 0.072, 0.143, 13)
+    dot("Glint", center - s * 0.092, 92.143, 0.026, 0.029, 0.14)
+    dot("Glint", center + s * 0.246, 91.957, 0.031, 0.04, 0.14)
+    for a, r in [(-0.25, 0.018), (-0.134, 0.024), (0.058, 0.014), (0.206, 0.025)]:
+        dot("Honey", center + s * a, 91.79 + 1.93 * a * a, r, r * 1.4, 0.111, n=6)
 
     v = np.linspace(0, 1, 3)[:, None]
+    lash_edge = upper - 0.051 * h
+    liner_width = 0.009 + 0.138 * h + 0.17 * ((t + 1) / 2) ** 1.6
     liner = patch(
-        "Lashes", t,
-        upper - 0.046 * h + v * (0.012 + 0.16 * h + 0.12 * (t + 1) / 2),
-        0.147, lid=True,
+        "Lashes",
+        t,
+        lash_edge + v * liner_width,
+        0.147,
+        lid=True,
     )
     lash_line = patch(
-        "Brow", t, lower + v * (0.006 + 0.043 * np.maximum(t, 0) ** 2), 0.072, lid=True
+        "Brow", t, lower + v * (0.009 + 0.011 * h + 0.074 * np.maximum(t, 0) ** 2), 0.072, lid=True
     )
-    eyelashes(m, side, s, t, liner)
-    eyelashes(m, side, s, t, lash_line, lower=True)
+    if m.groom:
+        m.groom.lids[side] = (s, t, liner, lash_line)
+    if not m.groom or m.groom.options["preset"] == "anime":
+        eyelashes(m, side, s, t, liner)
+        eyelashes(m, side, s, t, lash_line, lower=True)
 
     v = np.array([[0.0], [1.0]])
-    patch("Rouge", t, upper + 0.117 + 0.34 * h + v * 0.058 * h, 0.041)
+    # Follow the lid with a tapered rose crease and broken champagne highlight.
+    fold = upper + 0.116 + 0.265 * h
+    patch("Rouge", t, fold + v * 0.047 * h, 0.064, tint=[1.07, 1.32, 1.23])
+    b = np.linspace(0, 1, 18)
+    q = -0.79 + 1.06 * b
+    patch("Pearl", q, np.interp(q, t, fold) - 0.092 + v * 0.051 * np.sin(b * pi), 0.071)
     b = np.linspace(0, 1, 17)
     q = -0.81 + b * 1.09
     patch("Pearl", q, np.interp(q, t, lower) - 0.09 + v * 0.05 * np.sin(b * pi), 0.059)
 
-    # Tuck the wing into the outer lid under the last fan.
+    # Share the liner's last edge in both poses, then sweep up to a fine point.
     b = np.linspace(0, 1, 11)
     patch(
-        "Lashes", 0.82 + 0.45 * b,
-        92.28 + 0.23 * b**2 + v * (0.171 - 0.17 * b),
-        0.143 + 0.21 * b, lid=True,
+        "Lashes",
+        t[-1] + 0.361 * b,
+        lash_edge[-1] + 0.285 * b + 0.065 * b**2 + v * liner_width[-1] * (1 - 0.999 * b) ** 1.5,
+        0.147 + 0.23 * b,
+        lid=True,
     )
     m.lock(
         "Brow",
         [
             (s * r, face_y(r, z) - 0.064, z, w)
             for r, z, w in [
-                (0.65, 93.31, 0.026),
-                (1.8, 93.53, 0.117),
-                (2.95, 93.62, 0.088),
-                (3.79, 93.42, 0.003),
+                (0.65, 93.46, 0.015),
+                (1.8, 93.62, 0.124),
+                (2.95, 93.64, 0.078),
+                (3.79, 93.39, 0.003),
             ]
         ],
         depth=0.48,
-        tint=np.linspace(1.75, 0.71, 14)[:, None, None],
+        tint=np.linspace(2.38, 0.94, 14)[:, None, None],
+    )
+
+    if m.groom:
+        m.groom.brows[side] = m.points[-1].reshape(14, 8, 3)
+        return
+
+    # Short brow hairs rise at the inner corner and lie flatter toward the arch.
+    u = np.linspace(0, 1, 5)[:, None]
+    rng = np.random.default_rng(41 + s)
+    a = np.linspace(0, 1, 30)[:, None, None]
+    shift, scale, base, rise, shade = rng.uniform(
+        [-0.04, 0.7, 0.025, 0.1, 0.74], [0.04, 1.28, 0.08, 0.18, 1.2], (len(a), 5)
+    ).T[..., None, None]
+    start = 0.71 + 2.62 * a + shift
+    reach = (0.085 + 0.31 * a) * scale
+    x = s * (start + reach * u)
+    arch = 93.45 + 0.20 * np.sin(0.94 * (abs(x) - 0.65))
+    z = arch - base + rise * (1 - 0.38 * a) * (1 - (1 - u) ** 2)
+    z = z + 0.011 * (1 - 0.97 * u) * [-1, 1]
+    m.grid(
+        "Brow",
+        x,
+        face_y(x, z) - 0.119,
+        z,
+        reverse=s > 0,
+        tint=((1.75 - 0.95 * a) * shade)[..., None],
     )
 
 
@@ -554,112 +620,112 @@ def mouth(m):
         )
 
 
-def hair(m):
-    # The underlayer follows a changing hairline from forehead to nape.
-    theta = np.arange(48) * pi / 24
-    start = -0.75 + 1.41 * np.maximum(np.cos(theta), 0) ** 2
-    phi = start + (1.56 - start) * np.linspace(0, 1, 15)[:, None]
-    scalp = m.grid(
+def hair(m, colors, *, waves=None, highlight=0.6):
+    roots, mid, tips = colors
+    theta = np.arange(40) * pi / 20
+    # Lift the cap over the outer lashes without exposing the scalp at the part.
+    front = np.maximum(np.cos(theta), 0)
+    start = -0.75 + 1.41 * front**2 + 0.27 * np.exp(-(((front - 0.69) / 0.17) ** 2))
+    if waves is not None:
+        start += 0.14 * front**6
+    phi = start + (1.56 - start) * np.linspace(0, 1, 12)[:, None]
+    m.grid(
         "Hair",
         5.12 * np.cos(phi) * np.sin(theta),
         0.52 - 5.72 * np.cos(phi) * np.cos(theta),
         92.8 + 6.86 * np.sin(phi),
         wrap=True,
-        tint=[0.76, 0.68, 0.79],
-    )
-    m.guides.append(
-        (
-            scalp,
-            np.stack(
-                [
-                    16 * np.sin(theta) + 0.9 * np.sin(phi),
-                    15 * np.cos(theta) + 0.78 * np.cos(phi),
-                    1.5 * np.sin(phi),
-                ],
-                axis=-1,
-            ).reshape(-1, 3),
-        )
+        tint=roots * [0.76, 0.68, 0.79],
+        comb=np.stack(
+            [
+                16 * np.sin(theta) + 0.9 * np.sin(phi),
+                15 * np.cos(theta) + 0.78 * np.cos(phi),
+                3.0 + 1.5 * np.sin(phi),
+            ],
+            axis=-1,
+        ),
     )
 
-    def sweep(path, normal=(0, -1, 0), depth=0.38, n=19, sides=10):
+    if m.groom:
+        m.groom.cap = m.points[-1].reshape(len(phi), len(theta), 3)
+    rng = np.random.default_rng(321)
+
+    def sweep(
+        path, normal=(0, -1, 0), depth=0.38, n=19, sides=10, wisps=(1,), value=1.0, sheen=0.53
+    ):
+        guide = spline(path, n)
+        axis = guide[:, :3]
+        xyz = tube(axis, np.maximum(0.003, guide[:, 3]), normal, depth, sides)
         a = np.arange(sides) * 2 * pi / sides
         t = np.linspace(0, 1, n)[:, None]
-        shine = 0.82 * np.exp(
-            -(((t - 0.32 - 0.035 * np.sin(a) - 0.022 * np.cos(5 * a)) / 0.048) ** 2)
+        dye = (
+            mid + (roots - mid) * np.maximum(1 - 2 * t, 0) + (tips - mid) * np.maximum(2 * t - 1, 0)
         )
-        grooves = 0.118 * np.cos(5 * a) + 0.096 * np.sin(8 * a + t * 2)
-        tint = np.maximum(0.09, 0.65 + 0.32 * np.cos(a) + grooves + shine - 0.23 * t)[..., None]
-        section = m.lock("Hair", path, normal=normal, depth=depth, steps=n, sides=sides, tint=tint)
+        phase = rng.uniform(0, 2 * pi)
+        # The reflection arcs across neighbouring bangs at a common height.
+        # Long falls and the ponytail catch light farther down their own length.
+        ripple = 0.025 * np.sin(5 * a + phase) + 0.021 * np.cos(2 * a)
+        if path[0][2] > 97 and path[1][1] < -1.5:
+            along = (96.76 - xyz[..., 2] - 0.18 * abs(xyz[..., 0])) / 10
+        else:
+            along = t - 0.34 + 0.042 * np.sin(a + phase)
+        offset = along + ripple
+        reflection = np.exp(-((offset / 0.064) ** 2))
+        grooves = 0.079 * np.cos(5 * a + phase) + 0.058 * np.sin(3 * a + t * 3)
+        shade = 0.23 + 0.45 * np.maximum(0, np.cos(a)) ** 0.8 + grooves
+        shade += 0.062 * np.sin(7 * t + phase) - 0.14 * np.exp(-12 * t)
+        # Keep a coloured version of the glint in Paint for portable viewers.
+        glint = highlight * sheen * reflection
+        tint = dye[:, None] * np.clip(value * shade[..., None], 0.1, 1)
+        tint += (1 - tint) * glint[..., None]
+        distance = 2 * (offset + 0.312)
         width = max(p[3] for p in path)
         coords = np.stack(
-            np.broadcast_arrays(17 * width * np.sin(a), 7 * width * np.cos(a), t * 3), axis=-1
+            np.broadcast_arrays(19 * width * np.sin(a), 8 * width * np.cos(a), distance),
+            axis=-1,
         )
-        m.guides.append((section, coords.reshape(-1, 3)))
+        m.grid("Hair", *np.moveaxis(xyz, -1, 0), wrap=True, tint=tint, comb=coords)
 
-    # Locks spring from a left-of-center part and fan across the forehead.
-    sweep(
-        [
-            (-1.12, -1.4, 99.21, 0.13),
-            (-0.75, -3.53, 98.34, 1.02),
-            (0.66, -4.81, 96.32, 1.47),
-            (2.69, -4.46, 94.6, 1.29),
-            (4.45, -3.2, 92.86, 0.79),
-            (6.37, -1.52, 91.66, 0.32),
-            (7.29, -0.79, 92.23, 0),
-        ],
-        n=36,
-        sides=18,
-    )
-    sweep(
-        [
-            (-1.12, -1.3, 98.41, 0.03),
-            (1, -2.32, 98.41, 0.67),
-            (3.24, -3.02, 96.97, 1.33),
-            (4.69, -2.6, 94.54, 1.21),
-            (5.78, -1.65, 92.7, 0.58),
-            (6.69, 0.11, 90.51, 0.13),
-            (5.52, 0.86, 89.22, 0.004),
-        ],
-        (0.54, -1, 0),
-        n=26,
-    )
-    sweep(
-        [
-            (-1.28, -3.2, 98, 0.01),
-            (-0.89, -4.91, 96.78, 0.31),
-            (-0.3, -5.22, 94.1, 0.215),
-            (0.56, -4.97, 92.02, 0.124),
-            (2.47, -4.44, 90.93, 0.054),
-            (4.27, -3.73, 91.76, 0),
-        ],
-        depth=0.56,
-        n=34,
-    )
-    sweep(
-        [
-            (-1, -1.55, 99.14, 0.13),
-            (-2.05, -3.4, 98.1, 1),
-            (-3.56, -3.78, 95.68, 1.03),
-            (-4.88, -2.83, 93.86, 0.9),
-            (-5.25, -1.48, 92.77, 0.63),
-            (-4.6, 1.1, 92.15, 0.37),
-            (-3.25, 4.26, 89.4, 0.03),
-        ],
-        (-0.6, -1, 0),
-        n=24,
-        sides=12,
-    )
-    sweep(
-        [
-            (-1.36, -3.55, 97.8, 0.04),
-            (-2.03, -4.6, 96.19, 0.38),
-            (-3.58, -4.02, 94.27, 0.26),
-            (-4.48, -2.52, 92.2, 0.16),
-            (-4.1, -2.96, 90, 0.094),
-            (-3.62, -3.07, 89.41, 0),
-        ],
-        (-0.6, -1, 0),
-    )
+        if m.groom:
+            m.groom.locks.append((xyz, width))
+            # Keep the random sequence used to shade subsequent locks.
+            rng.random(2 * len(wisps))
+            return
+
+        # Peel fine ribbons off alternate edges, keeping the roots inside the lock.
+        for i, edge in enumerate(wisps):
+            angle = edge * (1.34 + 0.31 * np.sin(phase + i))
+            j = round(angle * sides / (2 * pi)) % sides
+            radial = normalize(xyz[:, j] - axis)
+            spread = rng.uniform(0.11, 0.32) * min(1.5, width + 0.4)
+            wave = np.sin(pi * t) * (0.75 + 0.42 * np.sin(2 * pi * t + phase + i))
+            inset = np.minimum(0.047, guide[:, 3:4] * 0.6)
+            gap = spread * (wave + 0.49 * t**3) - inset * (1 - t)
+            radius = rng.uniform(0.012, 0.024) * (1 - 0.95 * t**2)
+            strand = xyz[:, j : j + 1] + radial[:, None] * (gap + radius * [-1, 1])[..., None]
+            m.grid(
+                "Hair",
+                *np.moveaxis(strand, -1, 0),
+                tint=dye[:, None] * 0.84,
+                comb=coords[:, j : j + 1] + np.array([[0, 0, 0], [0.42, 0, 0]]),
+            )
+
+    if waves is None:
+        _classic_fringe(sweep)
+    else:
+        from hamr.scripts.swept import portrait_path
+
+        for lock in waves:
+            long_path = len(lock.path) >= 7
+            sweep(
+                portrait_path(lock),
+                depth=lock.depth,
+                value=lock.value,
+                sheen=lock.sheen,
+                n=20 if long_path else 12,
+                sides=8 if long_path else 6,
+                wisps=(),
+            )
     for s in (-1, 1):
         # Broad side panels roll behind the ears, narrowing at the tie.
         for i in range(4):
@@ -680,32 +746,34 @@ def hair(m):
             [
                 (s * 4.6, -0.8, 94, 0.1),
                 (s * 5.34, -0.54, 92, 0.72),
-                (s * 5.96, 0.18, 89.7, 0.66),
-                (s * 5.22, 2.3, 87.82, 0.37),
-                (s * 2, 5.89, 87.08, 0.02),
+                (s * 5.96, 0.18, 89.7, 0.69),
+                (s * 5.19, 2.22, 88.24, 0.48),
+                (s * 3.23, 4.29, 89.7, 0.03),
             ],
             (s, -0.6, 0),
         )
-        sweep(
-            [
-                (s * 4.52, -1.54, 93, 0.02),
-                (s * 4.91, -2.35, 90.68, 0.45),
-                (s * 5.02, -2.74, 86.51, 0.41),
-                (s * 4.47, -3.6, 81, 0.37),
-                (s * 4.94, -5.15, 78.65, 0.29),
-                (s * 6.2, -5.49, 76.8, 0.14),
-                (s * 5.88, -5.87, 75.21, 0),
-            ],
-            (s * 0.24, -1, 0),
-            n=24,
-        )
+        if waves is None:
+            sweep(
+                [
+                    (s * 4.39, -1.84, 93.92, 0.02),
+                    (s * 4.98, -2.54, 90.68, 0.37),
+                    (s * 5.05, -2.97, 86.51, 0.31),
+                    (s * 4.57 + 0.11, -3.65, 81, 0.35),
+                    (s * 5.08, -5.15, 78.88 + 0.34 * s, 0.26),
+                    (s * 6.21 + 0.18, -5.49, 77.46 + 0.27 * s, 0.14),
+                    (s * 6.05, -5.87, 76.19 + 0.27 * s, 0),
+                ],
+                (s * 0.24, -1, 0),
+                n=24,
+                wisps=(1, -1),
+            )
         sweep(
             [
                 (s * 4.8, -0.27, 94, 0.04),
                 (s * 5.55, -0.21, 91, 0.12),
                 (s * 6.39, 0.77, 89, 0.1),
-                (s * 5.82, 2.04, 87.36, 0.067),
-                (s * 4.24, 3.67, 87.11, 0),
+                (s * 5.82, 2.04, 87.59, 0.067),
+                (s * 4.24, 3.67, 88.02, 0),
             ],
             (s, -0.5, 0),
             depth=0.65,
@@ -749,24 +817,25 @@ def hair(m):
             n=24,
             sides=6,
         )
-        sweep(
-            [
-                (s * 4.81, -1.67, 92, 0.02),
-                (s * 5.32, -2.32, 89.8, 0.126),
-                (s * 5.65, -2.67, 86.4, 0.125),
-                (s * 5.3, -3.03, 83.3, 0.088),
-                (s * 4.68, -4.83, 79.34, 0.015),
-            ],
-            (s * 0.3, -1, 0),
-            n=23,
-            sides=6,
-        )
+        if waves is None:
+            sweep(
+                [
+                    (s * 4.81, -1.67, 92, 0.02),
+                    (s * 5.32, -2.32, 89.8, 0.126),
+                    (s * 5.78, -2.67, 86.4, 0.125),
+                    (s * 5.59, -3.03, 83.3, 0.081),
+                    (s * 4.78, -4.83, 80.57, 0.003),
+                ],
+                (s * 0.3, -1, 0),
+                n=23,
+                sides=6,
+            )
         for k in (0, 1):
             # Comb the crown into the knot. Stagger the grooves at the parting.
             sweep(
                 [
                     (-0.83, -2.21, 98.54, 0.065),
-                    (s * (0.81 + 1.71 * k), 0.31, 99.42 - 1.01 * k, 0.94),
+                    (s * (0.81 + 1.71 * k), 0.31, 99.22 - 0.84 * k, 0.94),
                     (s * (1.27 + 1.81 * k), 3.29, 98.44 - 1.17 * k, 1.26),
                     (s * (0.98 + 1.69 * k), 5.41, 96.04 - 0.86 * k, 1.49),
                     (s * (0.72 + 1.79 * k), 6.23 - 0.65 * k, 92.27, 1.58),
@@ -800,9 +869,126 @@ def hair(m):
         )
 
 
-def ornaments(m):
+def _classic_fringe(sweep):
+    # Locks spring from a left-of-center part and fan across the forehead.
+    sweep(
+        [
+            (-1.17, -0.61, 99.23, 0.22),
+            (-0.91, -2.12, 99.47, 0.77),
+            (-0.43, -3.47, 99.24, 1.06),
+            (1.17, -4.87, 96.81, 1.38),
+            (2.98, -4.5, 94.96, 1.17),
+            (4.69, -3.38, 93.21, 0.81),
+            (6.38, -1.82, 92.1, 0.29),
+            (7.29, -0.89, 92.54, 0),
+        ],
+        normal=np.linspace((0, -1, 0.74), (0, -1, 0), 36),
+        n=36,
+        sides=18,
+        wisps=(-1,),
+    )
+    sweep(
+        [
+            (-1.12, -1.3, 98.41, 0.03),
+            (0.78, -2.71, 98.54, 1.05),
+            (3.24, -3.02, 96.97, 1.33),
+            (4.69, -2.6, 94.54, 1.21),
+            (5.78, -1.65, 92.7, 0.58),
+            (6.69, 0.11, 90.51, 0.13),
+            (5.52, 0.86, 89.22, 0.004),
+        ],
+        (0.54, -1, 0),
+        n=26,
+    )
+    sweep(
+        [
+            (-1.14, -2.34, 99.14, 0.01),
+            (-0.88, -4.82, 96.92, 0.29),
+            (-0.32, -5.19, 94.1, 0.195),
+            (0.53, -4.94, 92.04, 0.111),
+            (2.47, -4.44, 90.93, 0.054),
+            (4.27, -3.73, 91.76, 0),
+        ],
+        depth=0.56,
+        n=34,
+    )
+    sweep(
+        [
+            (-1.22, -0.64, 99.2, 0.17),
+            (-1.65, -2.21, 99.42, 0.74),
+            (-2.38, -3.4, 98.81, 1.03),
+            (-3.56, -3.78, 95.68, 1.06),
+            (-4.88, -2.83, 93.86, 0.9),
+            (-5.25, -1.48, 92.77, 0.63),
+            (-4.6, 1.1, 92.15, 0.37),
+            (-3.25, 4.26, 89.4, 0.03),
+        ],
+        # Rotate the section from the top of the crown toward the temple.
+        np.linspace((-0.1, -1, 0.72), (-0.75, -1, 0), 24),
+        n=24,
+        sides=12,
+        wisps=(),
+    )
+    sweep(
+        [
+            (-1.12, -3.38, 98.58, 0.04),
+            (-1.79, -4.71, 96.54, 0.53),
+            (-3.58, -4.02, 94.27, 0.26),
+            (-4.48, -2.52, 92.2, 0.16),
+            (-4.1, -2.96, 90, 0.094),
+            (-3.62, -3.07, 89.41, 0),
+        ],
+        (-0.6, -1, 0),
+    )
+
+    # Overlap the broad sweep with a thinner return and a loose outer curl.
+    sweep(
+        [
+            (-1.17, -1.36, 99.19, 0.06),
+            (-0.61, -4.12, 98.07, 0.47),
+            (0.42, -5.37, 95.78, 0.62),
+            (2.17, -5.03, 94.16, 0.52),
+            (4.27, -3.95, 92.97, 0.39),
+            (6.12, -2.62, 91.97, 0.13),
+            (7.17, -1.48, 92.24, 0.003),
+        ],
+        n=23,
+        sides=8,
+        wisps=(),
+        sheen=0.79,
+    )
+    sweep(
+        [
+            (-1.19, -1.19, 99.19, 0.03),
+            (1.02, -3.48, 99.08, 0.42),
+            (3.14, -4.26, 97.37, 0.42),
+            (5.34, -3.27, 94.64, 0.24),
+            (6.42, -2.03, 92.95, 0.092),
+            (6.78, -1.69, 93.42, 0.003),
+        ],
+        n=19,
+        sides=6,
+        wisps=(),
+        value=0.87,
+    )
+    sweep(
+        [
+            (-1.16, -2.36, 99.15, 0.02),
+            (-1.86, -4.04, 98.56, 0.33),
+            (-2.49, -4.63, 97.37, 0.38),
+            (-3.62, -4.23, 95.21, 0.27),
+            (-4.71, -3.34, 94.44, 0.003),
+        ],
+        n=16,
+        sides=6,
+        wisps=(),
+        sheen=0.75,
+    )
+
+
+def ornaments(m, *, swept=False):
     # Each petal opens out along its own radial axis, curling back at the rim.
-    center = np.array([-4.68, -3.24, 95.25])
+    center = np.array([-4.91, -4.31, 95.25] if swept else [-4.68, -3.24, 95.25])
     horizontal = np.array([0.766, -0.643, 0])
     normal = normalize(np.array([-0.643, -0.766, 0.26]))
     vertical = np.cross(normal, horizontal)
@@ -895,15 +1081,30 @@ def ornaments(m):
     m.loft("Outfit", [(85.7, 1.6, 1.6, 0, 5.93), (87.4, 1.92, 1.7, 0, 5.8)], n=18)
 
 
-def strands(tree, base):
+def strands(tree, base, shader, *, highlight=None):
     """Thin comb lines follow each guide, including curls at the tips."""
     nodes = tree.nodes
     coord = nodes.new("ShaderNodeAttribute")
     coord.attribute_name = "Comb"
     noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 1
+    noise.inputs["Scale"].default_value = 1.08
     noise.inputs["Detail"].default_value = 1.75
     tree.links.new(coord.outputs["Vector"], noise.inputs["Vector"])
+    flow = nodes.new("ShaderNodeAttribute")
+    flow.attribute_name = "HairFlow"
+    transform = nodes.new("ShaderNodeVectorTransform")
+    transform.vector_type = "VECTOR"
+    transform.convert_from = "OBJECT"
+    transform.convert_to = "WORLD"
+    tree.links.new(flow.outputs["Vector"], transform.inputs["Vector"])
+    tree.links.new(transform.outputs["Vector"], shader.inputs["Tangent"])
+    shader.inputs["Anisotropic"].default_value = 0.78
+    shader.inputs["Anisotropic Rotation"].default_value = 0.25
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 0.00009
+    bump.inputs["Strength"].default_value = 0.32
+    tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
     contrast = nodes.new("ShaderNodeValToRGB")
     ramp = contrast.color_ramp
     ramp.elements[0].position = 0.293
@@ -914,13 +1115,20 @@ def strands(tree, base):
     tree.links.new(noise.outputs["Fac"], contrast.inputs[0])
     tint = nodes.new("ShaderNodeMixRGB")
     tint.blend_type = "MULTIPLY"
-    tint.inputs[0].default_value = 0.58
+    tint.inputs[0].default_value = 0.45
     tree.links.new(base, tint.inputs[1])
     tree.links.new(contrast.outputs[0], tint.inputs[2])
+    if highlight is not None:
+        from hamr.scripts.swept import silk_band
+
+        return silk_band(tree, tint.outputs[0], coord.outputs["Vector"], highlight)
     return tint.outputs[0]
 
 
-def materials(spec, mesh, studio):
+def materials(spec, mesh, studio, hair_base):
+    highlight = None
+    if "hair" in spec:
+        highlight = spec["hair"].get("highlight_strength", 0.6)
     dress = spec["clothing"][0] if spec["clothing"] else {}
     palette = {
         "Rouge": "#A64D53",
@@ -932,7 +1140,7 @@ def materials(spec, mesh, studio):
         "Lip": "#DA786F",
         "Rose": "#FFAA98",
         "Skin": spec["body"]["skin"]["base_hex"],
-        "Hair": spec["hair"]["color"]["roots"],
+        "Hair": hair_base,
         "Iris": spec["face"]["eyes"]["iris_hex"],
         "Lashes": "#341422",
         "Ivory": "#FFF7F3",
@@ -945,7 +1153,8 @@ def materials(spec, mesh, studio):
     for name, color in palette.items():
         mat = bpy.data.materials.new(name)
         mesh.materials.append(mat)
-        mat.diffuse_color = (*linear_rgb(color), 1)
+        rgb = color if name == "Hair" else linear_rgb(color)
+        mat.diffuse_color = (*rgb, 1)
         if bpy.app.version < (5, 0, 0):
             mat.use_nodes = True
         nodes = mat.node_tree.nodes
@@ -958,7 +1167,11 @@ def materials(spec, mesh, studio):
             mix.inputs[0].default_value = 1
             mix.inputs[1].default_value = mat.diffuse_color
             mat.node_tree.links.new(paint.outputs[0], mix.inputs[2])
-            base = strands(mat.node_tree, mix.outputs[0]) if name == "Hair" else mix.outputs[0]
+            base = (
+                strands(mat.node_tree, mix.outputs[0], shader, highlight=highlight)
+                if name == "Hair"
+                else mix.outputs[0]
+            )
             shade = nodes.new("ShaderNodeLayerWeight")
             edge = nodes.new("ShaderNodeValToRGB")
             ramp = edge.color_ramp
@@ -979,6 +1192,9 @@ def materials(spec, mesh, studio):
             shader.inputs["Base Color"].default_value = mat.diffuse_color
         shader.inputs["Roughness"].default_value = 0.83
         shader.inputs["Specular IOR Level"].default_value = 0.08
+        if name == "Hair":
+            shader.inputs["Roughness"].default_value = 0.43
+            shader.inputs["Specular IOR Level"].default_value = 0.32
         if name in ("Trim", "Camellia"):
             shader.inputs["Roughness"].default_value = 0.48
             shader.inputs["Specular IOR Level"].default_value = 0.24
@@ -999,14 +1215,34 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
     obj = bpy.data.objects.new(spec["name"], mesh)
     bpy.context.collection.objects.link(obj)
     material_start = perf_counter()
-    names = materials(spec, mesh, studio)
+    hair_colors = np.array([linear_rgb(spec["hair"]["color"][k]) for k in ("roots", "mid", "tips")])
+    # Factor out the peak of each channel so black roots can have bright tips
+    # and the exported vertex colors stay in the glTF [0, 1] range.
+    hair_base = hair_colors.max(axis=0)
+    names = materials(spec, mesh, studio, hair_base)
     material_seconds = perf_counter() - material_start
-    m = Surface()
+    groom = None
+    options = spec["hair"].get("groom")
+    if studio and options and options["preset"] != "realtime":
+        from hamr.scripts.groom import PortraitGroom
+
+        groom = PortraitGroom(options, unit)
+    m = Surface(groom)
     m.eye_size = np.clip(spec["face"]["eyes"]["size"], 0.83, 1.18)
     costume(m)
     face(m)
-    hair(m)
-    ornaments(m)
+    waves = None
+    if spec["hair"].get("fringe") == "swept":
+        from hamr.scripts.swept import swept_locks
+
+        waves = swept_locks(spec["hair"]["volume"])
+    hair(
+        m,
+        hair_colors / np.maximum(hair_base, 1e-8),
+        waves=waves,
+        highlight=spec["hair"].get("highlight_strength", 0.6),
+    )
+    ornaments(m, swept=waves is not None)
     if not studio:
         m.guides.clear()
     m.place(mesh, obj, unit, names)
@@ -1025,7 +1261,7 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
         _studio(unit * 100)
         _frame(unit)
         scene = bpy.context.scene
-        configure(scene)
+        configure(scene, options["device"] if options else "auto")
         scene.cycles.use_adaptive_sampling = False
         scene.cycles.use_denoising = True
         scene.render.use_persistent_data = True
@@ -1050,6 +1286,12 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
         light.inputs["To Max"].default_value = 0.98
         tree.links.new(path.outputs["Is Camera Ray"], light.inputs[0])
         tree.links.new(light.outputs[0], sky.inputs[1])
+        if waves is not None:
+            from hamr.scripts.swept import store_locks
+
+            store_locks(waves, rig, unit)
+        if groom:
+            groom.build(obj, hair_colors, scene)
     return {
         "model_s": model_end - start - material_seconds,
         "materials_s": material_seconds,

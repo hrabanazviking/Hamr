@@ -1,0 +1,45 @@
+name: Tsubaki
+body:
+  height_cm: 168
+  build: slender
+  skin:
+    base_hex: "#FFE1D0"
+face:
+  eyes:
+    shape: almond
+    iris_hex: "#F3A843"
+    size: 1.0
+hair:
+  style: wavy
+  fringe: swept
+  highlight_strength: 0.72
+  volume: 0.68
+  groom:
+    preset: anime
+    device: cpu
+    guide_count: 320
+    strand_count: 3200
+    points: 24
+    root_radius: 0.000055
+    tip_radius: 0.000005
+    clump_factor: 0.43
+    flyaway_ratio: 0.016
+    upper_count_per_eye: 72
+    lower_count_per_eye: 23
+    seed: 3217
+    samples: 12
+  length: very-long
+  color:
+    roots: "#CEB9CB"
+    mid: "#E1CFDE"
+    tips: "#AB94AF"
+clothing:
+  - name: Camellia
+    type: dress
+    primary_hex: "#841E39"
+    accent_hex: "#371F32"
+    trim_hex: "#E4B05E"
+export:
+  title: Tsubaki
+  author: Hamr
+  format: blend

@@ -12,6 +12,8 @@ from dataclasses import dataclass, field, asdict
 from enum import Enum
 from typing import Optional
 
+from hamr.core.groom import GroomSpec
+
 
 class HairStyle(str, Enum):
     """Available hair style presets."""
@@ -138,6 +140,9 @@ class HairSpec:
     curl_tightness: float = 0.75  # 0.0 (straight) to 1.0 (tight curls)
     color: HairColorSpec = field(default_factory=HairColorSpec)
     shell_layers: int = 6  # number of mesh shell layers for volume
+    groom: GroomSpec | None = None
+    fringe: str = "classic"  # portrait front and temple treatment
+    highlight_strength: float = 0.6  # portrait hair highlights
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -146,6 +151,8 @@ class HairSpec:
     @classmethod
     def from_dict(cls, data: dict) -> HairSpec:
         data = copy.deepcopy(data)
+        if data.get("groom") is not None:
+            data["groom"] = GroomSpec.from_dict(data["groom"])
         if "color" in data and isinstance(data["color"], dict):
             data["color"] = HairColorSpec.from_dict(data["color"])
         return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})

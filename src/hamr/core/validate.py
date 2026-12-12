@@ -108,6 +108,16 @@ def validate_spec(spec: CharacterSpec) -> list[str]:
         )
 
     # Hair
+    if spec.hair.groom is not None:
+        errors.extend(spec.hair.groom.errors())
+
+    if spec.hair.fringe not in ("classic", "swept"):
+        errors.append("hair.fringe must be classic or swept")
+
+    strength = spec.hair.highlight_strength
+    if type(strength) not in (int, float) or not 0 <= strength <= 1:
+        errors.append("hair.highlight_strength must be in [0, 1]")
+
     if spec.hair.style not in VALID_HAIR_STYLES:
         errors.append(
             f"hair.style: '{spec.hair.style}' not in {VALID_HAIR_STYLES}"

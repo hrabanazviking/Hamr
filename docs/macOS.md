@@ -70,3 +70,33 @@ Use a fresh benchmark folder for each run. If the Blender app is outside your sh
 The first five review views are front, profile, three-quarter, close-up and a Cycles wireframe of the triangulated surface. The optional `expressions` argument adds eyes, blink, three mouth shapes, back and body. Files include separate render and PNG timings. The benchmark records one startup, build and Blender save, one warmup and five timed renders with fixed samples and seed. It checks the device logs for path tracing and denoising and compares a mirror operation on a mesh copy using both Python and NumPy, checking every coordinate. The mirror test measures data access and one operation only.
 
 The portrait uses the height, skin color, eye size and iris color, root hair color and first outfit palette. The silhouette, hair guides, makeup and accessories are specific to Tsubaki. The painted cheeks, eyelids, iris and lips use vertex colors. The editable scene includes a Cycles hair shader and lighting. GLB and VRM carry the base colors and vertex paint in a neutral pose. Their lighting and fine hair texture will differ. Hands, costume and body weights are simplified. See [the makeup skill](../.agents/skills/hamr-face-makeup/SKILL.md) for the controls and review procedure.
+
+### Render the Tsubaki hair curves on Metal
+
+Use [the groom example](../examples/tsubaki-groom.yaml) with the portrait base. The example requires Metal. If the device is unavailable the build reports an error. The steps below were tested with Blender 5.3.1 on Apple Silicon.
+
+```sh
+dir=output/tsubaki-groom
+hamr build examples/tsubaki-groom.yaml --base portrait -o "$dir"
+blender -b --factory-startup "$dir/tsubaki.blend" --debug-cycles --python-exit-code 1 \
+  --python-expr "import sys,bpy; sys.path.insert(0,'src'); from hamr.scripts.cycles_device import configure; configure(bpy.context.scene,'metal')" \
+  -o '//portrait-####' -F PNG -f 1 -- --cycles-device METAL
+```
+
+Check the Cycles log for `METAL_` on both the `Path tracing on` and `Denoising on` lines. The build selects the GPU for that Blender process. The render command selects it again when reopening the file. Neither command edits user preferences. Use the review command above with this directory for lower-sample square previews.
+
+Set `hair.groom.preset` in the YAML to choose a level of detail.
+
+| Preset | Editable guides | Rendered scalp strands | Samples |
+| --- | ---: | ---: | ---: |
+| cinematic | 1,500 | 120,000 | 512 |
+| anime | 750 | 24,000 | 256 |
+| realtime | Mesh | Mesh | 48 |
+
+The first two presets keep the broad Tsubaki locks. The **Groom** collection adds separate curve objects for scalp guides, flyaways, baby hair, brows, lashes and peach fuzz. Anime also keeps the painted mesh lash fans. The hair material uses a Huang Principled Hair BSDF with the character's three hair colors as a tint. The example uses light pigmentation for silver hair. Adjust `melanin` toward 0.9 for dark hair. Both presets render 1920 × 1080 with AgX, adaptive sampling and 3D curves.
+
+The [groom settings](../src/hamr/core/groom.py) go directly under `hair.groom`. Distances are in metres. For example, `root_radius: 0.00004` gives a 0.08 mm diameter. The default `flyaway_ratio` reserves 2,400 of the 120,000 hairs for the flyaway object. Geometry Nodes interpolates the remaining 117,600 within their own locks. The viewport generates 10% of the interpolated strands and keeps the separate objects visible. Edit the shape of guides in place. Rebuild from the spec to change guide or point counts. The eyelash roots sample the posed liner edges by vertex index, so preserve the portrait mesh topology when editing.
+
+Set `dynamics: true` to enable the experimental Hair Dynamics modifier on scalp guides before interpolation, plus motion blur. This requires Blender's bundled dynamics assets. Mesh locks and flyaways retain their authored shapes. Set up shot-specific colliders and bake the simulation before rendering a sequence. The generator does not set up clothing collisions or bake a shot.
+
+Omit `hair.groom` to keep the original portrait settings. GLB and VRM exports always use the lightweight mesh with tapered lashes, expression keys and vertex colors. Rebuild with `-f glb` or `-f vrm` from the same YAML. Edits made later in the Blender groom are not transferred to the mesh.
