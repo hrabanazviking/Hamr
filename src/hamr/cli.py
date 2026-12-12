@@ -86,8 +86,9 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     limit = args.max_tex or (0 if args.force_over_budget else budget.max_texture_resolution)
     base = args.base or DEFAULT_BASE
-    # The Pi 5 estimates model MB-Lab hair shells and textures, absent on the starter.
-    report = None if base == "builtin" else check_budget(spec.character, budget, max_tex=limit or 2048)
+    # Native generators check the actual mesh in Blender.
+    native = base in ("builtin", "portrait")
+    report = None if native else check_budget(spec.character, budget, max_tex=limit or 2048)
     if report and not report.within_budget and not args.force_over_budget:
         error = f"{report.summary()}\nUse --force-over-budget to override."
         print(format_json_output({"success": False, "errors": [error]}, opts)
@@ -95,7 +96,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         return 3
 
     timeout = args.timeout
-    if base == "builtin" and not args.force_over_budget:
+    if native and not args.force_over_budget:
         timeout = min(timeout, int(budget.max_build_time_seconds))
     pipeline = BuildPipeline(blender_path=args.blender_path, blender_timeout=timeout,
                              keep_temp=args.keep_temp)
@@ -317,6 +318,7 @@ def cmd_check_env(args: argparse.Namespace) -> int:
     if blender_ok:
         print(f"  {env.get('blender_path', '')}")
         print("  Built-in character supports .blend, .glb and .vrm")
+        print("  Cycles Metal: " + (", ".join(env.get("metal_devices", [])) or "none detected"))
         for label, key in (("VRM Add-on", "vrm_addon"), ("MB-Lab", "mblab_addon")):
             status = {True: "installed", False: "not installed", None: "unknown"}[env.get(key)]
             print(f"  {label} (optional): {status}")
@@ -430,7 +432,9 @@ def main() -> int:
     )
     build_parser.add_argument("--out", "-o", default="output/", help="Output directory")
     build_parser.add_argument("--format", "-f", choices=["vrm1", "vrm", "glb", "blend"], help="Override the spec format (default vrm1)")
-    build_parser.add_argument("--base", "-b", default=None, help="Base mesh (.vrm, .fbx, .glb, .obj), builtin or mblab")
+    build_parser.add_argument(
+        "--base", "-b", help="Base mesh (.vrm, .fbx, .glb, .obj), builtin, portrait or mblab"
+    )
     build_parser.add_argument("--no-validate", action="store_true", help="Skip validation")
     build_parser.add_argument(
         "--preset", "-p", default=None,

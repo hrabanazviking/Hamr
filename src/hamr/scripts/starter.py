@@ -11,6 +11,7 @@ from math import cos, pi, sin
 from typing import Any
 
 import bpy
+import numpy as np
 from mathutils import Euler, Vector
 
 from hamr.export.variants import linear_rgb
@@ -19,7 +20,7 @@ from hamr.rigs.verify import VRM_BONE_HIERARCHY
 Point = tuple[float, float, float]
 
 
-def _rig(unit: float) -> Any:
+def _rig(unit: float, joints: dict[str, tuple[Point, Point]] | None = None) -> Any:
     skeleton = bpy.data.armatures.new("Humanoid")
     rig = bpy.data.objects.new("Humanoid", skeleton)
     bpy.context.collection.objects.link(rig)
@@ -27,6 +28,8 @@ def _rig(unit: float) -> Any:
     bpy.ops.object.mode_set(mode="EDIT")
 
     def bone(name: str, start: Point, end: Point) -> None:
+        if joints is not None:
+            start, end = joints[name]
         joint = skeleton.edit_bones.new(name)
         joint.head, joint.tail = Vector(start) * unit, Vector(end) * unit
         parent = VRM_BONE_HIERARCHY[name]
@@ -211,31 +214,39 @@ def build_starter(spec: dict, *, studio: bool) -> None:
     obj.parent = rig
     obj.modifiers.new("Pose", "ARMATURE").object = rig
     bpy.context.view_layer.objects.active = obj
-    obj.shape_key_add(name="Basis")
-    for side in ("Left", "Right"):
-        blink = obj.shape_key_add(name="blink" + side, from_mix=False)
-        blink.value = 0
-        eye = side.lower() + "Eye"
-        for i in groups[eye]:
-            point = blink.data[i].co
-            # Curve the upper lash into a closed lid and tuck the iris behind it.
-            if i in lids[eye]:
-                distance = abs(point.x) / unit - 5
-                point.z = (80.6 - 0.1 * distance**2) * unit + (point.z - 80 * unit) * 0.1
-                point.y -= unit
-            else:
-                point.z = 80 * unit + (point.z - 80 * unit) * 0.05
-                point.y += 5 * unit
-    for name, width, curve in (("happy", 1.7, 0.5), ("sad", 1.25, -0.85), ("aa", 0.8, 0)):
+    basis = obj.shape_key_add(name="Basis")
+    coords = np.empty((len(basis.data), 3), dtype=np.float32)
+    basis.data.foreach_get("co", coords.ravel())
+
+    def expression(name: str, posed: np.ndarray) -> None:
         key = obj.shape_key_add(name=name, from_mix=False)
         key.value = 0
-        for i in groups["jaw"]:
-            point = key.data[i].co
-            point.z += abs(point.x) * curve
-            point.x *= width
-            if name == "aa":
-                point.z = 74 * unit + (point.z - 74.4 * unit) * 2.7
-                point.y -= 0.5 * unit
+        key.data.foreach_set("co", posed.ravel())
+
+    for side in ("Left", "Right"):
+        eye = side.lower() + "Eye"
+        lid = np.asarray(lids[eye])
+        iris = np.setdiff1d(groups[eye], lid)
+        posed = coords.copy()
+        # Use doubles for the arithmetic, matching Python's per-point calculation.
+        distance = np.abs(coords[lid, 0].astype(float)) / unit - 5
+        height = coords[lid, 2].astype(float)
+        posed[lid, 2] = (80.6 - 0.1 * distance**2) * unit + (height - 80 * unit) * 0.1
+        posed[lid, 1] = coords[lid, 1].astype(float) - unit
+        posed[iris, 2] = 80 * unit + (coords[iris, 2].astype(float) - 80 * unit) * 0.05
+        posed[iris, 1] = coords[iris, 1].astype(float) + 5 * unit
+        expression("blink" + side, posed)
+
+    jaw = groups["jaw"]
+    x, y, z = coords[jaw].astype(float).T
+    for name, width, curve in (("happy", 1.7, 0.5), ("sad", 1.25, -0.85), ("aa", 0.8, 0)):
+        posed = coords.copy()
+        posed[jaw, 2] = z + np.abs(x) * curve
+        posed[jaw, 0] = x * width
+        if name == "aa":
+            posed[jaw, 2] = 74 * unit + (z - 74.4 * unit) * 2.7
+            posed[jaw, 1] = y - 0.5 * unit
+        expression(name, posed)
     if studio:
         _frame(unit)
         _studio(unit * 100)

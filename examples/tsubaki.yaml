@@ -1,0 +1,28 @@
+name: Tsubaki
+body:
+  height_cm: 168
+  build: slender
+  skin:
+    base_hex: "#FFE1D0"
+face:
+  eyes:
+    shape: almond
+    iris_hex: "#F3A843"
+    size: 1.0
+hair:
+  style: ponytail
+  length: very-long
+  color:
+    roots: "#CEB9CB"
+    mid: "#E1CFDE"
+    tips: "#AB94AF"
+clothing:
+  - name: Camellia
+    type: dress
+    primary_hex: "#841E39"
+    accent_hex: "#371F32"
+    trim_hex: "#E4B05E"
+export:
+  title: Tsubaki
+  author: Hamr
+  format: blend

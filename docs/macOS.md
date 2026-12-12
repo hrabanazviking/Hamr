@@ -49,3 +49,24 @@ The benchmark builds a base once outside the timer, then alternates five batches
 ### Local benchmark
 
 On this Apple Silicon Mac with Blender 5.3.1 and Python 3.12.14, the installed package produced 32 VRMs per batch. The five trials took 18.85–20.93 seconds for full rebuilds and 62–77 milliseconds for variants. The median times were 19.174 seconds and 65.5 milliseconds, a **293×** speedup for this workload. All 160 pairs matched. The baseline uses the working full build in this version of Hamr. The original checkout could not complete the sample build on this Mac.
+
+## Tsubaki portrait on Apple Silicon
+
+Run these commands from the checkout with the project environment active. The portrait is a separate generator. It leaves the default starter available.
+
+```sh
+hamr check-env
+dir=output/tsubaki-review
+hamr build examples/tsubaki.yaml --base portrait -o "$dir"
+hamr build examples/tsubaki.yaml --base portrait -o "$dir" -f glb
+hamr build examples/tsubaki.yaml --base portrait -o "$dir" -f vrm
+blender -b --factory-startup "$dir/tsubaki.blend" --debug-cycles --python-exit-code 1 \
+  -P tools/portrait_views.py -- "$dir" 1280 48 metal expressions --cycles-device METAL
+python tools/benchmark_portrait.py output/tsubaki-benchmark --size 1280 --samples 48
+```
+
+Use a fresh benchmark folder for each run. If the Blender app is outside your shell path, replace `blender` with `/Applications/Blender.app/Contents/MacOS/Blender`. The portrait build chooses an available Metal GPU when it creates the studio scene. A Mac with no visible Metal device can still build the assets. The review and benchmark commands above require Metal. They fail when Cycles cannot find it. Running inside a sandbox can hide the GPU. In Blender's UI, check Cycles Render Devices in Preferences → System before using F12. Hamr never saves application preferences.
+
+The first five review views are front, profile, three-quarter, close-up and a Cycles wireframe of the triangulated surface. The optional `expressions` argument adds eyes, blink, three mouth shapes, back and body. Files include separate render and PNG timings. The benchmark records one startup, build and Blender save, one warmup and five timed renders with fixed samples and seed. It checks the device logs for path tracing and denoising and compares a mirror operation on a mesh copy using both Python and NumPy, checking every coordinate. The mirror test measures data access and one operation only.
+
+The portrait uses the height, skin color, eye size and iris color, root hair color and first outfit palette. The silhouette, hair guides, makeup and accessories are specific to Tsubaki. The painted cheeks, eyelids, iris and lips use vertex colors. The editable scene includes a Cycles hair shader and lighting. GLB and VRM carry the base colors and vertex paint in a neutral pose. Their lighting and fine hair texture will differ. Hands, costume and body weights are simplified. See [the makeup skill](../.agents/skills/hamr-face-makeup/SKILL.md) for the controls and review procedure.

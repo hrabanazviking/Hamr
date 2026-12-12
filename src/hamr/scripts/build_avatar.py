@@ -252,6 +252,8 @@ def _export_native(bpy, output: Path, spec: dict, *, starter: bool = False) -> N
         options = {"export_morph_normal": False} if starter else {}
         if starter and "export_try_sparse_sk" in bpy.ops.export_scene.gltf.get_rna_type().properties:
             options["export_try_sparse_sk"] = True
+        if starter and any(mesh.color_attributes.get("Paint") for mesh in bpy.data.meshes):
+            options.update(export_vertex_color="ACTIVE", export_all_vertex_colors=False)
         with tempfile.TemporaryDirectory(dir=output.parent) as work:
             glb = Path(work) / "avatar.glb" if output.suffix == ".vrm" else output
             result = bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", **options)
@@ -300,12 +302,15 @@ def main() -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     base_path = args["base"]
-    addons = {} if base_path == "builtin" else addon_names()
+    addons = {} if base_path in ("builtin", "portrait") else addon_names()
     _clear_scene(bpy)
-    if base_path == "builtin" or (not base_path and not addons["mblab_addon"]):
-        from hamr.scripts.starter import build_starter
+    if base_path in ("builtin", "portrait") or (not base_path and not addons["mblab_addon"]):
+        if base_path == "portrait":
+            from hamr.scripts.portrait import build_portrait as generate
+        else:
+            from hamr.scripts.starter import build_starter as generate
 
-        build_starter(spec_data, studio=output_path.suffix == ".blend")
+        generate(spec_data, studio=output_path.suffix == ".blend")
         _export_native(bpy, output_path, spec_data, starter=True)
         return 0
 

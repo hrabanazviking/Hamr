@@ -130,7 +130,7 @@ class BuildPipeline:
                 payload = spec.to_dict()
                 if max_triangles and not force_over_budget:
                     payload["_triangle_limit"] = max_triangles
-                if base_mesh != "builtin":
+                if base_mesh not in ("builtin", "portrait"):
                     payload["forge_config"] = _resolve_forges(spec.character)
                 spec_file = stage / "spec.json"
                 spec_file.write_text(json.dumps(payload, indent=2))
@@ -144,7 +144,7 @@ class BuildPipeline:
                     args += ["--base", str(base_mesh)]
                 if max_tex > 0:
                     args += ["--max-tex", str(max_tex)]
-                flags = ["--factory-startup"] if base_mesh == "builtin" else []
+                flags = ["--factory-startup"] if base_mesh in ("builtin", "portrait") else []
                 proc = run_blender_script(
                     BUILD_SCRIPT,
                     script_args=args,
@@ -222,15 +222,18 @@ class BuildPipeline:
             result.update(self._check_blender_addons())
         return result
 
-    def _check_blender_addons(self) -> dict[str, bool | None]:
+    def _check_blender_addons(self) -> dict[str, Any]:
         check_script = """
 import json
 from hamr.scripts.build_avatar import addon_names
-print("HAMR_ADDON_CHECK:" + json.dumps({k: bool(v) for k, v in addon_names().items()}))
+from hamr.scripts.cycles_device import metal_devices
+report = {k: bool(v) for k, v in addon_names().items()}
+report["metal_devices"] = [d.name for d in metal_devices()]
+print("HAMR_ADDON_CHECK:" + json.dumps(report))
 """
         result = run_inline_script(check_script, timeout=30, blender_path=self.blender_path)
         for line in result.stdout.splitlines():
             if line.startswith("HAMR_ADDON_CHECK:"):
-                names: dict[str, bool | None] = json.loads(line.split(":", 1)[1])
+                names: dict[str, Any] = json.loads(line.split(":", 1)[1])
                 return names
         return {"vrm_addon": None, "mblab_addon": None}
