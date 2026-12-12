@@ -18,16 +18,14 @@ the command line, like a völva speaking to the beyond.
 
 from __future__ import annotations
 
-import json
 import logging
-import sys
 from pathlib import Path
 from typing import Any
 
-from hamr.core.spec import Spec
+from hamr.core.errors import BuildError, HamrError, SpecValidationError
 from hamr.core.models import CharacterSpec
+from hamr.core.spec import Spec
 from hamr.core.validate import validate_spec
-from hamr.core.errors import HamrError, SpecValidationError, BuildError, ExportError
 
 logger = logging.getLogger("hamr.builder")
 
@@ -43,9 +41,9 @@ def _resolve_forges(char: CharacterSpec) -> dict[str, Any]:
         Dict with keys 'hair', 'face', 'clothing', each containing
         the forge's resolved build result as a plain dict.
     """
-    from hamr.hair import resolve_hair
-    from hamr.face import resolve_face
     from hamr.clothing import resolve_clothing
+    from hamr.face import resolve_face
+    from hamr.hair import resolve_hair
 
     config: dict[str, Any] = {}
 
@@ -110,90 +108,15 @@ def build(
         BuildError: If the build pipeline fails.
         ExportError: If the export fails.
     """
-    spec_path = Path(spec_path)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    from hamr.core.pipeline import BuildPipeline
 
-    # 1. Parse spec
-    logger.info(f"📖 Parsing spec: {spec_path}")
-    spec = Spec.from_yaml(spec_path)
-
-    # 2. Validate spec
-    if validate:
-        logger.info("🔍 Validating spec...")
-        errors = validate_spec(spec.character)
-        if errors:
-            for err in errors:
-                logger.error(f"  ✗ {err}")
-            raise SpecValidationError(
-                f"Spec validation failed with {len(errors)} errors: "
-                + "; ".join(str(e) for e in errors[:5])
-            )
-        logger.info("✓ Spec valid")
-
-    # 3. Resolve output path
-    char = spec.character
-    safe_name = char.name.replace(" ", "_").lower()
-    output_file = output_dir / f"{safe_name}.{format}"
-
-    logger.info(f"🔨 Building: {char.name}")
-    logger.info(f"   Body: {char.body.build}, {char.body.height_cm}cm")
-    logger.info(f"   Skin: {char.body.skin.base_hex}")
-    logger.info(f"   Output: {output_file}")
-
-    # 4. Resolve through forges
-    logger.info("🔥 Resolving through forges...")
-    forge_config = _resolve_forges(char)
-
-    # 5. Build via Blender bridge
-    from hamr.blender_bridge.runner import run_blender_script
-
-    # Prepare spec as JSON for the Blender script
-    spec_dict = spec.to_dict()
-    # Inject forge-resolved config so Blender script has concrete parameters
-    spec_dict["forge_config"] = forge_config
-    spec_json = json.dumps(spec_dict)
-    spec_temp = output_dir / f".hamr_{safe_name}_spec.json"
-    spec_temp.write_text(spec_json)
-
-    # Find the build script
-    build_script = Path(__file__).parent / "scripts" / "build_avatar.py"
-
-    if not build_script.exists():
-        raise BuildError(
-            f"Build script not found: {build_script}\n"
-            "The Blender-side build pipeline is not yet implemented. "
-            "Phase 2 delivers the Python orchestration; Phase 3 will "
-            "implement the Blender-side build script."
-        )
-
-    # Run Blender
-    result = run_blender_script(
-        script_path=build_script,
-        script_args=[
-            "--spec", str(spec_temp),
-            "--output", str(output_file),
-        ] + (["--base", str(base_mesh)] if base_mesh else [])
-          + (["--force-over-budget"] if force_over_budget else []),
-        env={"HAMR_SPEC_PATH": str(spec_temp)},
-    )
-
-    if not result.success:
-        raise BuildError(
-            f"Blender build failed (exit {result.exit_code}): {result.stderr[:500]}"
-        )
-
-    # 5. Verify output
-    if not output_file.exists():
-        raise ExportError(f"Output file not created: {output_file}")
-
-    # 6. Clean up temp files
-    spec_temp.unlink(missing_ok=True)
-    from hamr.blender_bridge.scene import clean_blend_backups
-    clean_blend_backups(str(output_dir))
-
-    logger.info(f"✓ Character built: {output_file}")
-    return output_file
+    result = BuildPipeline().build(spec_path, output_dir, format, base_mesh, validate)
+    if not result.success or result.output_path is None:
+        message = "; ".join(result.errors)
+        if message.startswith("Spec parse error"):
+            raise SpecValidationError(message)
+        raise BuildError(message)
+    return result.output_path
 
 
 def validate_only(spec_path: str | Path) -> list[str]:
@@ -230,6 +153,15 @@ def inspect(path: str | Path, targets: list[str] | None = None) -> dict[str, Any
         "checks": [],
     }
 
-    # Extended inspection requires the gate module (Phase 3)
+    from hamr.export.vrm_validator import parse_vrm_bytes
+
+    try:
+        model = parse_vrm_bytes(path.read_bytes())
+        result["materials"] = [m.get("name") for m in model.get("materials", [])]
+        result["meshes"] = len(model.get("meshes", []))
+        result["joints"] = sum(len(s["joints"]) for s in model.get("skins", []))
+        result["extensions"] = model.get("extensionsUsed", [])
+    except (ValueError, OSError, TypeError, AttributeError, KeyError) as exc:
+        raise HamrError(f"Cannot inspect {path}: {exc}") from exc
     logger.info(f"Inspection for {path}: {result['size_mb']:.1f} MB")
     return result

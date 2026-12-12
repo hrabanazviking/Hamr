@@ -10,19 +10,27 @@ It speaks to Blender through the command line, like a völva speaking to the bey
 from __future__ import annotations
 
 import json
-import logging
+import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from hamr.blender_bridge.runner import (
+    BlenderResult,
+    get_blender_version,
+    resolve_blender,
+    run_blender_script,
+    run_inline_script,
+)
+from hamr.core.builder import _resolve_forges
+from hamr.core.errors import BuildError, ExportError, HamrError
 from hamr.core.spec import Spec
-from hamr.core.models import CharacterSpec, ExportSpec
-from hamr.core.validate import validate_spec
-from hamr.core.errors import HamrError, SpecValidationError, BuildError, ExportError
-from hamr.blender_bridge.runner import run_blender_script, run_inline_script, BlenderResult, check_blender_available, get_blender_version
+from hamr.export.vrm_validator import parse_vrm_bytes
 
-logger = logging.getLogger("hamr.pipeline")
+DEFAULT_BASE = "builtin" if sys.platform == "darwin" else None
+BUILD_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_avatar.py"
 
 
 @dataclass
@@ -83,165 +91,114 @@ class BuildPipeline:
 
     def build(
         self,
-        spec_path: str | Path,
+        spec_path: str | Path | Spec,
         output_dir: str | Path,
         format: str = "vrm",
         base_mesh: str | Path | None = None,
         validate: bool = True,
         max_tex: int = 0,
         force_over_budget: bool = False,
+        max_triangles: int = 0,
     ) -> PipelineResult:
-        """
-        Build a character from a spec file through the full pipeline.
-
-        Steps:
-            1. Parse and validate spec
-            2. Resolve body preset
-            3. Serialize to JSON for Blender
-            4. Run Blender build script
-            5. Verify output
-            6. Clean up
-
-        Args:
-            spec_path: Path to the YAML spec file.
-            output_dir: Directory for output files.
-            format: Export format ("vrm" or "glb").
-            base_mesh: Override base mesh path.
-            validate: Run validation before building.
-            max_tex: Maximum texture resolution (0=unlimited).
-
-        Returns:
-            PipelineResult with success status, output path, and timing.
-        """
-        start = time.time()
-        spec_path = Path(spec_path)
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-        # ── Step 1: Parse spec ────────────────────────────────────────────
-        logger.info(f"📖 Parsing spec: {spec_path}")
-        result = PipelineResult(success=False, spec_path=spec_path)
+        """Build in isolation. Only publish a fresh, verified output."""
+        start = time.perf_counter()
+        source = Path(spec_path.character.name) if isinstance(spec_path, Spec) else Path(spec_path)
+        result = PipelineResult(success=False, spec_path=source)
         try:
-            spec = Spec.from_yaml(spec_path)
-        except Exception as e:
-            result.errors.append(f"Spec parse error: {e}")
-            result.elapsed = time.time() - start
+            spec = spec_path if isinstance(spec_path, Spec) else Spec.from_yaml(source)
+        except Exception as exc:
+            result.errors.append(f"Spec parse error: {exc}")
+            result.elapsed = time.perf_counter() - start
             return result
 
-        char = spec.character
-        safe_name = char.name.replace(" ", "_").lower()
-
-        # ── Step 2: Validate ──────────────────────────────────────────────
-        if validate:
-            logger.info("🔍 Validating spec...")
-            errors = validate_spec(char)
-            if errors:
-                for err in errors:
-                    result.errors.append(str(err))
-                    logger.error(f"  ✗ {err}")
-                result.elapsed = time.time() - start
-                return result
-            logger.info("✓ Spec valid")
-
-        # ── Step 3: Serialize to JSON ─────────────────────────────────────
-        logger.info(f"🔨 Building: {char.name}")
-        logger.info(f"   Body: {char.body.build}, {char.body.height_cm}cm")
-        logger.info(f"   Skin: {char.body.skin.base_hex}")
-        logger.info(f"   Format: {format}")
-
-        spec_dict = spec.to_dict()
-
-        # Add pipeline metadata
-        spec_dict["_pipeline"] = {
-            "base_type": "mblab" if not base_mesh else "custom",
-            "format": format,
-            "max_tex": max_tex,
-        }
-
-        spec_json = json.dumps(spec_dict, indent=2)
-        spec_temp = output_dir / f".hamr_{safe_name}_spec.json"
-        spec_temp.write_text(spec_json)
-        logger.debug(f"Spec JSON written to: {spec_temp}")
-
-        # ── Step 4: Run Blender ───────────────────────────────────────────
-        build_script = Path(__file__).parent.parent / "scripts" / "build_avatar.py"
-        if not build_script.exists():
-            # Try alternative location (installed package)
-            import hamr
-            build_script = Path(hamr.__file__).parent / "scripts" / "build_avatar.py"
-
-        if not build_script.exists():
-            result.errors.append(
-                f"Build script not found: {build_script}\n"
-                "The Blender-side build pipeline is required for VRM output."
-            )
-            result.elapsed = time.time() - start
-            return result
-
-        output_file = output_dir / f"{safe_name}.{format}"
-        blender_args = []
-        if self.blender_path:
-            blender_args.extend(["--blender", self.blender_path])
-
-        logger.info(f"⚡ Launching Blender build script...")
-
-        blender_result = run_blender_script(
-            script_path=build_script,
-            script_args=[
-                "--spec", str(spec_temp),
-                "--output", str(output_file),
-            ] + (
-                ["--base", str(base_mesh)] if base_mesh else []
-            ) + (
-                ["--max-tex", str(max_tex)] if max_tex > 0 else []
-            ) + (
-                ["--force-over-budget"] if force_over_budget else []
-            ),
-            blender_args=self.blender_args or None,
-            timeout=self.blender_timeout,
-        )
-
-        result.blender_result = blender_result
-
-        # ── Step 5: Verify output ─────────────────────────────────────────
-        if not blender_result.success:
-            result.errors.append(
-                f"Blender build failed (exit {blender_result.exit_code}): "
-                f"{blender_result.stderr[:500]}"
-            )
-            if not self.keep_temp:
-                spec_temp.unlink(missing_ok=True)
-            result.elapsed = time.time() - start
-            return result
-
-        if output_file.exists():
-            result.output_path = output_file
-            size_mb = output_file.stat().st_size / (1024 * 1024)
-            logger.info(f"✓ Character built: {output_file} ({size_mb:.1f} MB)")
-        else:
-            result.errors.append(f"Output file not created: {output_file}")
-            result.elapsed = time.time() - start
-            return result
-
-        # ── Step 6: Clean up ──────────────────────────────────────────────
-        if not self.keep_temp:
-            spec_temp.unlink(missing_ok=True)
-            from hamr.blender_bridge.scene import clean_blend_backups
-            clean_blend_backups(str(output_dir))
-
-        result.success = True
-        result.elapsed = time.time() - start
-
-        logger.info(f"✓ Pipeline complete in {result.elapsed:.1f}s")
+        try:
+            if not BUILD_SCRIPT.is_file():
+                raise BuildError(f"Build script not found: {BUILD_SCRIPT}")
+            base_mesh = base_mesh or DEFAULT_BASE
+            suffix = "vrm" if format == "vrm1" else format
+            if suffix not in {"vrm", "glb", "blend"}:
+                raise ValueError(f"Unsupported format: {format}")
+            name = spec.character.name.strip().replace(" ", "_").lower()
+            if not name or "/" in name or "\\" in name or name in {".", ".."}:
+                raise ValueError("Character name must be a single file name")
+            destination = Path(output_dir) / f"{name}.{suffix}"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if base_mesh and Path(base_mesh).resolve() == destination.resolve():
+                raise ValueError("Choose a different output directory to preserve the base mesh")
+            with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".hamr-") as work:
+                stage = Path(work).resolve()
+                payload = spec.to_dict()
+                if max_triangles and not force_over_budget:
+                    payload["_triangle_limit"] = max_triangles
+                if base_mesh != "builtin":
+                    payload["forge_config"] = _resolve_forges(spec.character)
+                spec_file = stage / "spec.json"
+                spec_file.write_text(json.dumps(payload, indent=2))
+                if self.keep_temp:
+                    (destination.parent / f".hamr_{name}_spec.json").write_bytes(
+                        spec_file.read_bytes()
+                    )
+                output = stage / destination.name
+                args = ["--spec", str(spec_file), "--output", str(output)]
+                if base_mesh:
+                    args += ["--base", str(base_mesh)]
+                if max_tex > 0:
+                    args += ["--max-tex", str(max_tex)]
+                flags = ["--factory-startup"] if base_mesh == "builtin" else []
+                proc = run_blender_script(
+                    BUILD_SCRIPT,
+                    script_args=args,
+                    blender_path=self.blender_path,
+                    blender_args=flags + self.blender_args,
+                    timeout=self.blender_timeout,
+                )
+                result.blender_result = proc
+                if not proc.success:
+                    log = proc.stderr.strip() or proc.stdout.strip()
+                    # Keep the traceback on blender_result, surface the actual cause.
+                    detail = next(
+                        (
+                            line
+                            for line in reversed(log.splitlines())
+                            if line.startswith(
+                                (
+                                    "[hamr_build] ERROR:",
+                                    "RuntimeError:",
+                                    "ValueError:",
+                                    "FileNotFoundError:",
+                                )
+                            )
+                        ),
+                        log[-1200:],
+                    )
+                    raise BuildError(f"Blender build failed (exit {proc.exit_code}): {detail}")
+                if not output.is_file():
+                    raise ExportError(f"Blender did not create {destination.name}")
+                if suffix == "blend":
+                    with output.open("rb") as stream:
+                        if stream.read(7) != b"BLENDER":
+                            raise ExportError("Invalid Blender file")
+                else:
+                    model = parse_vrm_bytes(output.read_bytes())
+                    if not model.get("meshes"):
+                        raise ExportError("Export contains no meshes")
+                    if suffix == "vrm" and "VRMC_vrm" not in model.get("extensions", {}):
+                        raise ExportError("Missing VRM 1.0 extension")
+                output.replace(destination)
+                result.output_path = destination
+                result.success = True
+        except (OSError, ValueError, HamrError) as exc:
+            result.errors.append(str(exc))
+        result.elapsed = time.perf_counter() - start
         return result
 
     def validate_only(self, spec_path: str | Path) -> list[str]:
         """Validate a spec without building. Returns list of error messages."""
         try:
-            spec = Spec.from_yaml(spec_path)
-        except SpecValidationError as e:
+            Spec.from_yaml(spec_path)
+        except Exception as e:
             return [str(e)]
-        return validate_spec(spec.character)
+        return []
 
     def check_environment(self) -> dict[str, Any]:
         """
@@ -254,65 +211,26 @@ class BuildPipeline:
             - mblab_addon: bool | None
             - build_script: bool
         """
-        result: dict[str, Any] = {}
-
-        # Blender availability
-        result["blender_available"] = check_blender_available()
-        result["blender_version"] = get_blender_version()
-
-        # Build script exists
-        build_script = Path(__file__).parent.parent / "scripts" / "build_avatar.py"
-        if not build_script.exists():
-            import hamr
-            build_script = Path(hamr.__file__).parent / "scripts" / "build_avatar.py"
-        result["build_script"] = build_script.exists()
-
-        # Check addons by running a quick Blender script
-        if result["blender_available"]:
+        version = get_blender_version(self.blender_path)
+        result = {
+            "blender_path": resolve_blender(self.blender_path),
+            "blender_available": version is not None,
+            "blender_version": version,
+            "build_script": BUILD_SCRIPT.is_file(),
+        }
+        if version:
             result.update(self._check_blender_addons())
-
         return result
 
     def _check_blender_addons(self) -> dict[str, bool | None]:
-        """Check if VRM and MB-Lab addons are installed in Blender."""
-        check_script = '''
-import bpy
-import addon_utils
-
-results = {}
-
-# Check VRM addon
-vrm_found = False
-for mod in addon_utils.modules():
-    if "io_scene_vrm" in mod.__name__:
-        vrm_found = True
-        break
-results["vrm_addon"] = vrm_found
-
-# Check MB-Lab addon
-mblab_found = False
-for mod in addon_utils.modules():
-    if any(k in mod.__name__.lower() for k in ("mblab", "mb-lab", "mb_lab")):
-        mblab_found = True
-        break
-results["mblab_addon"] = mblab_found
-
-# Print results as JSON for parsing
+        check_script = """
 import json
-print("HAMR_ADDON_CHECK:" + json.dumps(results))
-'''
-
-        result = run_inline_script(check_script, timeout=30)
-
-        addon_status = {"vrm_addon": None, "mblab_addon": None}
-
+from hamr.scripts.build_avatar import addon_names
+print("HAMR_ADDON_CHECK:" + json.dumps({k: bool(v) for k, v in addon_names().items()}))
+"""
+        result = run_inline_script(check_script, timeout=30, blender_path=self.blender_path)
         for line in result.stdout.splitlines():
-            if "HAMR_ADDON_CHECK:" in line:
-                json_str = line.split("HAMR_ADDON_CHECK:", 1)[1]
-                try:
-                    addon_status = json.loads(json_str)
-                except json.JSONDecodeError:
-                    pass
-                break
-
-        return addon_status
+            if line.startswith("HAMR_ADDON_CHECK:"):
+                names: dict[str, bool | None] = json.loads(line.split(":", 1)[1])
+                return names
+        return {"vrm_addon": None, "mblab_addon": None}

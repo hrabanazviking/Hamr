@@ -244,7 +244,6 @@ def estimate_memory_usage(spec) -> float:
 
     # Texture memory (skin, eyes, etc.)
     # Assume base body textures at default resolution
-    body = getattr(spec, "body", None)
     # Default texture resolution from constants
     tex_res = 2048  # TEXTURE_SIZE from constants
     # 4 channels × resolution² = bytes, converted to MB
@@ -315,7 +314,9 @@ def estimate_build_time(spec) -> float:
     return base_seconds
 
 
-def check_budget(spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGET) -> PerformanceReport:
+def check_budget(
+    spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGET, *, max_tex: int = 2048
+) -> PerformanceReport:
     """Check whether a spec fits within the given performance budget.
 
     Pure-Python check — estimates without building.
@@ -333,10 +334,6 @@ def check_budget(spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGET) -> Perfor
     est_tri = estimate_build_triangles(spec)
     est_mem = estimate_memory_usage(spec)
     est_time = estimate_build_time(spec)
-
-    # Check texture resolution — assume TEXTURE_SIZE from constants (2048)
-    # but specs can override; for now, use the default
-    max_tex = 2048
 
     within = True
 

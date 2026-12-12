@@ -48,28 +48,16 @@ class TestSacredFireEnvironment:
         major = int(version.split(".")[0])
         assert major >= 3, f"Blender 3.0+ required, got {version}"
 
-    def test_vrm_addon_available(self):
-        """VRM add-on is available in Blender."""
-        script = """
-import bpy
-addon_utils = __import__("addon_utils")
-addon_utils.enable("io_scene_vrm", default_set=True)
-result = "VRM_ADDON=True"
-"""
-        result = run_inline_script(script, timeout=30)
-        assert "VRM_ADDON=True" in result.stdout or result.success, \
-            f"VRM add-on not available: {result.stderr[:200]}"
-
-    def test_mblab_addon_available(self):
-        """MB-Lab add-on is available for base mesh generation."""
-        script = """
-import bpy
-has_mblab = hasattr(bpy.ops, "mblab")
-print(f"MBLAB_ADDON={has_mblab}")
-"""
-        result = run_inline_script(script, timeout=30)
-        assert "MBLAB_ADDON=True" in result.stdout, \
-            f"MB-Lab add-on not available: {result.stderr[:200]}"
+    @pytest.mark.parametrize("addon", ["vrm_addon", "mblab_addon"])
+    def test_missing_addon_error(self, addon):
+        """Missing optional add-ons must generate a useful failure."""
+        result = run_inline_script(f"""
+from hamr.scripts.build_avatar import _enable
+_enable(None, {addon!r})
+""")
+        assert not result.success
+        assert f"Install {addon}" in result.stderr
+        assert "--base builtin" in result.stderr
 
     def test_environment_check_method(self):
         """BuildPipeline.check_environment returns expected structure."""
@@ -92,7 +80,6 @@ class TestForgesInBlender:
         script = """
 import json
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.hair import resolve_hair
 from hamr.core.models import HairSpec, HairColorSpec
 result = resolve_hair(HairSpec(style="wavy", length="shoulder-plus"))
@@ -109,7 +96,6 @@ print(f"HAIR_CURL={result.curl_tightness}")
         script = """
 import json
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.face import resolve_face
 from hamr.core.models import FaceSpec, EyeSpec
 result = resolve_face(FaceSpec(jaw="V-shape", eyes=EyeSpec(shape="cat-tilt")))
@@ -124,7 +110,6 @@ print(f"FACE_KEYS={len(result.shape_keys)}")
         script = """
 import json
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.clothing import resolve_clothing
 from hamr.core.models import ClothingSpec
 result = resolve_clothing(ClothingSpec(name="dress", type="dress", primary_hex="#4466AA"))
@@ -140,7 +125,6 @@ print(f"CLOTH_MAT={result.material_category}")
         script = """
 import json
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.core.builder import _resolve_forges
 from hamr.core.models import CharacterSpec, HairSpec, FaceSpec, EyeSpec, ClothingSpec
 char = CharacterSpec(
@@ -171,7 +155,6 @@ class TestBuildScriptSmoke:
         script = """
 import bpy
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.scripts.build_avatar import (
     _clear_scene, _apply_spec, _validate_vrm,
     MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP,
@@ -190,7 +173,6 @@ print(f"TURBO_EXPR_COUNT={len(TURBOSQUID_EXPRESSION_MAP)}")
         """MB-Lab expression map has all expected keys."""
         script = """
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
 expected = ["happy", "sad", "angry", "relaxed", "surprised", "blink",
             "aa", "ih", "ou", "ee", "oh"]
@@ -206,7 +188,6 @@ print(f"MBLAB_COMPLETE=True COUNT={len(MB_LAB_EXPRESSION_MAP)}")
         """TurboSquid expression map has all expected keys."""
         script = """
 import sys
-sys.path.insert(0, "/home/pi/Hamr/src")
 from hamr.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
 expected = ["happy", "angry", "sad", "relaxed", "surprised",
             "blink", "aa", "ih", "ou", "ee", "oh",
@@ -226,7 +207,7 @@ class TestE2EVRMBuild:
     """End-to-end VRM build tests — the Sacred Fire.
 
     These tests run the full Blender pipeline and produce actual VRM files.
-    They require Blender + VRM addon + MB-Lab to be installed.
+    They require Blender. The starter needs no additional add-ons.
     """
 
     @pytest.fixture
@@ -269,7 +250,6 @@ export:
         and births a character into the world.
         """
         pipeline = BuildPipeline(
-            blender_path="/usr/bin/blender",
             keep_temp=True,  # Keep temp files for debugging
         )
 
@@ -283,27 +263,21 @@ export:
             output_dir=tmp_path / "output",
         )
 
-        # The build might fail if MB-Lab can't generate in headless mode,
-        # but the pipeline should not crash
-        if result.success:
-            assert result.output_path is not None
-            assert result.output_path.exists()
-            assert result.output_path.stat().st_size > 1024
+        assert result.success, result.errors
+        assert result.output_path is not None
+        assert result.output_path.exists()
+        assert result.output_path.stat().st_size > 1024
 
-            # Validate it's a real glTF/GLB file (VRM is GLB)
-            with open(result.output_path, "rb") as f:
-                header = f.read(4)
-                magic = struct.unpack("<I", header)[0]
-                assert magic == 0x46546C67, \
-                    f"Not a valid glTF/GLB file: magic=0x{magic:08X}"
-        elif result.errors:
-            # Even if build fails, we should get structured errors
-            assert isinstance(result.errors, list)
-            assert len(result.errors) > 0
+        # Validate it's a real glTF/GLB file (VRM is GLB)
+        with open(result.output_path, "rb") as f:
+            header = f.read(4)
+            magic = struct.unpack("<I", header)[0]
+            assert magic == 0x46546C67, \
+                f"Not a valid glTF/GLB file: magic=0x{magic:08X}"
 
     def test_e2e_build_result_structure(self, spec_file, tmp_path):
         """PipelineResult has correct structure regardless of outcome."""
-        pipeline = BuildPipeline(blender_path="/usr/bin/blender")
+        pipeline = BuildPipeline()
         result = pipeline.build(
             spec_path=spec_file,
             output_dir=tmp_path / "output",

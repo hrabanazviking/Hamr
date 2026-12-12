@@ -11,14 +11,15 @@ from __future__ import annotations
 
 import colorsys
 import logging
-from pathlib import Path
-from typing import Tuple
+from typing import TYPE_CHECKING, Tuple
 
 import numpy as np
-from PIL import Image
 
-from hamr.core.models import SkinSpec, HairColorSpec
-from hamr.core.constants import TEXTURE_SIZE, TEXTURE_BLEND_FACTOR
+if TYPE_CHECKING:
+    from PIL import Image
+
+from hamr.core.constants import TEXTURE_BLEND_FACTOR, TEXTURE_SIZE
+from hamr.core.models import HairColorSpec, SkinSpec
 
 logger = logging.getLogger("hamr.textures")
 
@@ -133,6 +134,8 @@ def shift_hsv(
         np.clip(b_out * 255, 0, 255).astype(np.uint8),
     ], axis=2)
 
+    from PIL import Image
+
     return Image.fromarray(result)
 
 
@@ -213,6 +216,8 @@ def tint_texture(
         np.clip(b_out * 255, 0, 255).astype(np.uint8),
     ], axis=2)
 
+    from PIL import Image
+
     return Image.fromarray(result)
 
 
@@ -254,6 +259,8 @@ def generate_gradient_texture(
             arr[:, x, 1] = int(top_rgb[1] + (bot_rgb[1] - top_rgb[1]) * t)
             arr[:, x, 2] = int(top_rgb[2] + (bot_rgb[2] - top_rgb[2]) * t)
 
+    from PIL import Image
+
     return Image.fromarray(arr)
 
 
@@ -269,6 +276,8 @@ def generate_skin_texture(spec: SkinSpec, size: int = TEXTURE_SIZE) -> Image.Ima
     # Add subtle random variation for natural skin
     noise = np.random.randint(-8, 9, (size, size, 3), dtype=np.int16)
     arr = np.clip(arr.astype(np.int16) + noise, 0, 255).astype(np.uint8)
+
+    from PIL import Image
 
     return Image.fromarray(arr)
 

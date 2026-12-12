@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -119,7 +120,7 @@ def check_test_count() -> PromotionCheck:
     """Verify test count is at least 1900."""
     try:
         result = subprocess.run(
-            ["python3", "-m", "pytest", "--collect-only", "-q", "tests/"],
+            [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests/"],
             cwd=str(PROJECT_ROOT),
             capture_output=True,
             text=True,
@@ -150,7 +151,7 @@ def check_no_failures() -> PromotionCheck:
     """Run pytest collection to verify no collection failures."""
     try:
         result = subprocess.run(
-            ["python3", "-m", "pytest", "--collect-only", "-q", "tests/"],
+            [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests/"],
             cwd=str(PROJECT_ROOT),
             capture_output=True,
             text=True,
@@ -237,7 +238,6 @@ def run_promotion_checks() -> PromotionResult:
     ]
 
     all_passed = all(c.passed for c in checks)
-    passed_count = sum(1 for c in checks if c.passed)
     total_count = len(checks)
 
     if all_passed:

@@ -26,7 +26,7 @@ VALID_HAIR_STYLES = {
 }
 
 VALID_HAIR_LENGTHS = {
-    "short", "medium", "shoulder-plus", "long", "very-long",
+    "short", "medium", "shoulder", "shoulder-plus", "long", "very-long",
 }
 
 VALID_EXPORT_FORMATS = {"vrm1", "glb", "blend"}

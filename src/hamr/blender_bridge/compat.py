@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import logging
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from hamr.blender_bridge import runner
 
 logger = logging.getLogger("hamr.blender_bridge.compat")
 
@@ -80,6 +81,7 @@ SUPPORTED_BLENDER_VERSIONS: list[BlenderVersion] = [
     BlenderVersion(major=3, minor=0, patch=0, version_string="3.0.0"),
     BlenderVersion(major=3, minor=4, patch=0, version_string="3.4.0"),
     BlenderVersion(major=4, minor=0, patch=0, version_string="4.0.0"),
+    BlenderVersion(major=5, minor=3, patch=1, version_string="5.3.1"),
 ]
 
 # Known-good feature matrices per major version
@@ -90,6 +92,7 @@ SUPPORTED_BLENDER_VERSIONS: list[BlenderVersion] = [
 _FEATURE_MATRIX: dict[tuple[int, int], dict[str, bool]] = {
     (3, 0): {"headless": True, "python_scripts": True, "vrm_export": True, "eevee": True},
     (3, 4): {"headless": True, "python_scripts": True, "vrm_export": True, "eevee": True},
+    (5, 3): {"headless": True, "python_scripts": True, "vrm_export": True, "eevee": True},
     (4, 0): {"headless": True, "python_scripts": True, "vrm_export": True, "eevee": True},
 }
 
@@ -98,64 +101,13 @@ _FEATURE_MATRIX: dict[tuple[int, int], dict[str, bool]] = {
 # Pure-Python compatibility functions (NO bpy import)
 # ──────────────────────────────────────────────────────────────────────────────
 
-def check_blender_available(blender_path: str | Path = "blender") -> bool:
-    """Check if the Blender binary exists and is executable.
-
-    Args:
-        blender_path: Path or name of the Blender executable.
-
-    Returns:
-        ``True`` if Blender is available, ``False`` otherwise.
-    """
-    # First try shutil.which (works for names in PATH)
-    resolved = shutil.which(str(blender_path))
-    if resolved is not None:
-        return True
-
-    # Fall back to trying ``--version`` — catches absolute paths too
-    try:
-        result = subprocess.run(
-            [str(blender_path), "--version"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        return result.returncode == 0
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
-        return False
+def check_blender_available(blender_path: str | Path | None = None) -> bool:
+    return runner.check_blender_available(blender_path)
 
 
-def get_blender_version(blender_path: str | Path = "blender") -> BlenderVersion | None:
-    """Parse the Blender version from ``blender --version`` output.
-
-    Args:
-        blender_path: Path or name of the Blender executable.
-
-    Returns:
-        A ``BlenderVersion`` on success, or ``None`` if Blender is
-        unavailable or the version string cannot be parsed.
-    """
-    try:
-        result = subprocess.run(
-            [str(blender_path), "--version"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode != 0:
-            return None
-
-        # Blender version output typically looks like:
-        #   "Blender 3.4.1"  or  "Blender 4.0.0"
-        # Sometimes: "Blender 3.4.1 (hash abc1234)"
-        first_line = result.stdout.strip().split("\n")[0]
-        # Extract version number — the last version-like token on the line
-        version_match = re.search(r"(\d+\.\d+(?:\.\d+)?)", first_line)
-        if version_match:
-            return BlenderVersion.from_string(version_match.group(1))
-        return None
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
-        return None
+def get_blender_version(blender_path: str | Path | None = None) -> BlenderVersion | None:
+    version = runner.get_blender_version(blender_path)
+    return BlenderVersion.from_string(version) if version else None
 
 
 def meets_version(minimum: BlenderVersion, actual: BlenderVersion) -> bool:
@@ -176,7 +128,7 @@ def meets_version(minimum: BlenderVersion, actual: BlenderVersion) -> bool:
     return actual_tuple >= minimum_tuple
 
 
-def check_blender_compat(blender_path: str | Path = "blender") -> BlenderCompatResult:
+def check_blender_compat(blender_path: str | Path | None = None) -> BlenderCompatResult:
     """Perform a full Blender compatibility check.
 
     Args:
@@ -276,7 +228,7 @@ def check_blender_compat(blender_path: str | Path = "blender") -> BlenderCompatR
     supports_vrm = features.get("vrm_export", False)
     if supports_vrm:
         warnings.append(
-            "VRM export capability depends on io_scene_vrm addon — "
+            "Custom VRM export depends on the VRM addon — "
             "verify addon installation separately"
         )
 
@@ -293,7 +245,7 @@ def check_blender_compat(blender_path: str | Path = "blender") -> BlenderCompatR
     )
 
 
-def get_blender_info(blender_path: str | Path = "blender") -> dict[str, Any]:
+def get_blender_info(blender_path: str | Path | None = None) -> dict[str, Any]:
     """Gather comprehensive Blender system information.
 
     Returns a dict with keys: ``blender_available``, ``version``,
@@ -314,7 +266,7 @@ def get_blender_info(blender_path: str | Path = "blender") -> dict[str, Any]:
 
     try:
         result = subprocess.run(
-            [str(blender_path), "--version"],
+            [runner.resolve_blender(blender_path), "--version"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -349,7 +301,7 @@ def format_compat_report(result: BlenderCompatResult) -> str:
             lines.append(f"  ✗ {err}")
         return "\n".join(lines)
 
-    lines.append(f"✓ Blender available")
+    lines.append("✓ Blender available")
     if result.version:
         lines.append(f"  Version: {result.version.version_string}")
     else:
@@ -408,8 +360,8 @@ def verify_addon_compatibility() -> dict[str, Any]:
     }
 
     try:
-        import bpy  # type: ignore
         import addon_utils  # type: ignore
+        import bpy  # type: ignore
     except ImportError:
         result["errors"].append("bpy not available — run inside Blender to check addons")
         return result

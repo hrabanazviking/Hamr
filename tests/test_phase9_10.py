@@ -4,6 +4,7 @@
 # =============================================================================
 
 import subprocess
+import sys
 import json
 import struct
 import tempfile
@@ -55,7 +56,7 @@ class TestCLIDryRun:
 
     def test_dry_run_minimal_spec(self):
         result = subprocess.run(
-            ["python", "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run"],
+            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0, f"dry-run failed: {result.stderr}"
@@ -63,7 +64,7 @@ class TestCLIDryRun:
 
     def test_dry_run_verbose(self):
         result = subprocess.run(
-            ["python", "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--verbose"],
+            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--verbose"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0
@@ -71,14 +72,14 @@ class TestCLIDryRun:
 
     def test_dry_run_nonexistent_spec_fails(self):
         result = subprocess.run(
-            ["python", "-m", "hamr.cli", "build", "/nonexistent/spec.yaml", "--dry-run"],
+            [sys.executable, "-m", "hamr.cli", "build", "/nonexistent/spec.yaml", "--dry-run"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode != 0
 
     def test_dry_run_with_format(self):
         result = subprocess.run(
-            ["python", "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--format", "vrm1"],
+            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--format", "vrm1"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0
@@ -187,19 +188,20 @@ class TestExampleSpecs:
 # Phase 10 — The Final Quench: VRM File Validation
 # ═══════════════════════════════════════════════════════════════════════════════
 
+@pytest.mark.blender
 class TestVRMValidation:
     """Validate the structure of a generated VRM file."""
 
     @pytest.fixture(scope="class")
-    def vrm_path(self):
-        """Find the most recently built VRM file in output/."""
-        output_dir = PROJ / "output"
-        if not output_dir.exists():
-            pytest.skip("No output directory — run a VRM build first")
-        vrm_files = sorted(output_dir.glob("*.vrm1"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if not vrm_files:
-            pytest.skip("No VRM files found — run a VRM build first")
-        return vrm_files[0]
+    @classmethod
+    def vrm_path(cls, tmp_path_factory):
+        """Validate the current exporter, independent of previous runs."""
+        from hamr.core.pipeline import BuildPipeline
+
+        result = BuildPipeline().build(MINIMAL_YAML, tmp_path_factory.mktemp("vrm"),
+                                       base_mesh="builtin")
+        assert result.success, result.errors
+        return result.output_path
 
     def test_vrm_file_exists_and_not_small(self, vrm_path):
         """VRM file exists and is not suspiciously small."""

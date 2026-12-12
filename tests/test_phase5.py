@@ -11,12 +11,17 @@ End-to-end integration tests:
 
 import json
 import os
+import sys
 import subprocess
 import tempfile
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 import pytest
+
+from hamr.blender_bridge.runner import resolve_blender
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 # ── Blender Environment ────────────────────────────────────────────────────────
@@ -26,24 +31,26 @@ class TestBlenderEnvironment:
     """Verify Blender installation and addons on the Pi 5."""
 
     @pytest.fixture(scope="class")
-    def blender_check(self):
+    @classmethod
+    def blender_check(cls):
         """Run Blender addon check once for the whole class."""
         result = subprocess.run(
-            ["blender", "--background", "--python-expr",
+            [resolve_blender(), "--background", "--python-expr",
              "import addon_utils; "
              "mods = list(addon_utils.modules()); "
              "vrm = any('vrm' in m.__name__ for m in mods); "
-             "mblab = any('mblab' in m.__name__ or 'mb-lab' in m.__name__ for m in mods); "
+             "mblab = any('mblab' in m.__name__ or 'mb-lab' in m.__name__ or 'mb_lab' in m.__name__ for m in mods); "
              "print(f'VRM={vrm}'); "
              "print(f'MBLAB={mblab}')"],
             capture_output=True, text=True, timeout=60,
         )
+        assert result.returncode == 0, result.stderr
         return result
 
     def test_blender_is_installed(self):
         """Blender 3.x should be available on PATH."""
         result = subprocess.run(
-            ["blender", "--version"],
+            [resolve_blender(), "--version"],
             capture_output=True, text=True, timeout=15,
         )
         assert result.returncode == 0, "Blender not found on PATH"
@@ -56,13 +63,29 @@ class TestBlenderEnvironment:
 
     def test_vrm_addon_available(self, blender_check):
         """VRM export addon should be installed."""
-        vrm_found = "VRM=True" in blender_check.stdout
-        assert vrm_found, "VRM addon (io_scene_vrm) not found in Blender"
+        if "VRM=False" in blender_check.stdout:
+            pytest.skip("Optional VRM add-on is not installed")
+        from hamr.blender_bridge.runner import run_inline_script
+        result = run_inline_script("""
+import bpy
+from hamr.scripts.build_avatar import _enable, addon_names
+_enable(addon_names()["vrm_addon"], "VRM")
+assert "vrm" in dir(bpy.ops.export_scene)
+""")
+        assert result.success, result.stderr
 
     def test_mblab_addon_available(self, blender_check):
         """MB-Lab addon should be installed."""
-        mblab_found = "MBLAB=True" in blender_check.stdout
-        assert mblab_found, "MB-Lab addon not found in Blender"
+        if "MBLAB=False" in blender_check.stdout:
+            pytest.skip("Optional MB-Lab add-on is not installed")
+        from hamr.blender_bridge.runner import run_inline_script
+        result = run_inline_script("""
+import bpy
+from hamr.scripts.build_avatar import _enable, addon_names
+_enable(addon_names()["mblab_addon"], "MB-Lab")
+assert "init_character" in dir(bpy.ops.mbast)
+""")
+        assert result.success, result.stderr
 
 
 # ── Build Script Imports (inside Blender) ──────────────────────────────────────
@@ -74,8 +97,8 @@ class TestBuildScriptInBlender:
     def test_bone_maps_import(self):
         """Bone maps should be importable inside Blender."""
         result = subprocess.run(
-            ["blender", "--background", "--python-expr",
-             "import sys; sys.path.insert(0, '/home/pi/Hamr/src'); "
+            [resolve_blender(), "--background", "--python-expr",
+             f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
              "from hamr.scripts.build_avatar import MB_LAB_BONE_MAP, TURBOSQUID_BONE_MAP; "
              "print(f'MBLAB_BONES={len(MB_LAB_BONE_MAP)}'); "
              "print(f'TURBO_BONES={len(TURBOSQUID_BONE_MAP)}')"],
@@ -87,8 +110,8 @@ class TestBuildScriptInBlender:
     def test_expression_maps_import(self):
         """Expression maps should be importable inside Blender."""
         result = subprocess.run(
-            ["blender", "--background", "--python-expr",
-             "import sys; sys.path.insert(0, '/home/pi/Hamr/src'); "
+            [resolve_blender(), "--background", "--python-expr",
+             f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
              "from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP; "
              "print(f'MBLAB_EXPR={len(MB_LAB_EXPRESSION_MAP)}'); "
              "print(f'TURBO_EXPR={len(TURBOSQUID_EXPRESSION_MAP)}')"],
@@ -100,8 +123,8 @@ class TestBuildScriptInBlender:
     def test_helper_functions_import(self):
         """Helper functions should be importable inside Blender."""
         result = subprocess.run(
-            ["blender", "--background", "--python-expr",
-             "import sys; sys.path.insert(0, '/home/pi/Hamr/src'); "
+            [resolve_blender(), "--background", "--python-expr",
+             f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
              "from hamr.scripts.build_avatar import ("
              "parse_args, _classify_material, _hex_to_hsv, _validate_vrm); "
              "print('IMPORTS_OK=True')"],
@@ -112,8 +135,8 @@ class TestBuildScriptInBlender:
     def test_classify_material_functions(self):
         """Material classification should work inside Blender."""
         result = subprocess.run(
-            ["blender", "--background", "--python-expr",
-             "import sys; sys.path.insert(0, '/home/pi/Hamr/src'); "
+            [resolve_blender(), "--background", "--python-expr",
+             f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
              "from hamr.scripts.build_avatar import _classify_material; "
              "print(f'SKIN={_classify_material(\"Body_MAT\")}'); "
              "print(f'EYE={_classify_material(\"Eye_Iris\")}'); "
@@ -302,34 +325,33 @@ class TestCLIIntegration:
     def test_hamr_version_command(self):
         """hamr version should print version."""
         result = subprocess.run(
-            ["python", "-m", "hamr.cli", "version"],
+            [sys.executable, "-m", "hamr.cli", "version"],
             capture_output=True, text=True, timeout=10,
-            cwd="/home/pi/Hamr",
+            cwd=str(ROOT),
         )
-        # May return 0 or may have import issues
-        assert "0.8.0" in result.stdout or result.returncode != 0
+        assert result.returncode == 0, result.stderr
+        assert "0.8.0" in result.stdout
 
     def test_hamr_list_presets_command(self):
         """hamr list-presets should show presets."""
         import sys
         env = os.environ.copy()
-        env["PYTHONPATH"] = "/home/pi/Hamr/src"
+        env["PYTHONPATH"] = str(ROOT / "src")
 
         result = subprocess.run(
             [sys.executable, "-m", "hamr.cli", "list-presets"],
             capture_output=True, text=True, timeout=10,
-            cwd="/home/pi/Hamr",
+            cwd=str(ROOT),
             env=env,
         )
-        # Should list presets or fail gracefully
-        if result.returncode == 0:
-            assert "athletic-slender" in result.stdout
+        assert result.returncode == 0, result.stderr
+        assert "athletic-slender" in result.stdout
 
     def test_hamr_validate_valid_spec(self, tmp_path):
         """hamr validate should accept valid spec."""
         import sys
         env = os.environ.copy()
-        env["PYTHONPATH"] = "/home/pi/Hamr/src"
+        env["PYTHONPATH"] = str(ROOT / "src")
 
         spec_file = tmp_path / "valid.yaml"
         spec_file.write_text("""
@@ -344,7 +366,7 @@ body:
         result = subprocess.run(
             [sys.executable, "-m", "hamr.cli", "validate", str(spec_file)],
             capture_output=True, text=True, timeout=10,
-            cwd="/home/pi/Hamr",
+            cwd=str(ROOT),
             env=env,
         )
         assert result.returncode == 0, f"Validate failed: {result.stderr}"

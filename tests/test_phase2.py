@@ -283,7 +283,7 @@ body:
         with pytest.raises(SpecValidationError, match="height_cm"):
             validate_only(str(spec_file))
 
-    def test_build_raises_without_blender(self, tmp_path):
+    def test_build_raises_without_blender(self, tmp_path, monkeypatch):
         """Building without Blender script should raise BuildError."""
         spec_file = tmp_path / "test_spec.yaml"
         spec_file.write_text("""
@@ -296,6 +296,7 @@ body:
     base_hex: "#E8B87A"
 """)
         from hamr.core.builder import build
+        monkeypatch.setattr("hamr.core.pipeline.BUILD_SCRIPT", tmp_path / "missing.py")
         with pytest.raises(BuildError, match="Build script not found"):
             build(str(spec_file), str(tmp_path / "output"))
 

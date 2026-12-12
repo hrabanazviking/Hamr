@@ -164,13 +164,13 @@ class TestCheckBlenderAvailable:
         mock_run.return_value = MagicMock(returncode=0, stdout="Blender 3.4.1\n")
         assert check_blender_available("blender") is True
 
-    @patch("hamr.blender_bridge.compat.shutil.which", return_value=None)
+    @patch("hamr.blender_bridge.runner.shutil.which", return_value=None)
     @patch("hamr.blender_bridge.compat.subprocess.run")
     def test_mock_file_not_found(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_run.side_effect = FileNotFoundError()
         assert check_blender_available("blender") is False
 
-    @patch("hamr.blender_bridge.compat.shutil.which", return_value=None)
+    @patch("hamr.blender_bridge.runner.shutil.which", return_value=None)
     @patch("hamr.blender_bridge.compat.subprocess.run")
     def test_mock_timeout(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd=["blender"], timeout=10)

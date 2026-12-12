@@ -10,21 +10,50 @@ the command line, like a völva speaking to the beyond.
 
 from __future__ import annotations
 
-import json
 import logging
+import os
+import re
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
 
 logger = logging.getLogger("hamr.blender_bridge.runner")
 
-# Blender executable — prefer BLENDER_PATH env, then system blender
-BLENDER_EXE = "blender"
 
-# ARM64 Linux needs this flag
-BLENDER_EXTRA_ARGS = ["--python-use-system-env"]
+# A wheel shares its directory with native packages built for the host Python.
+# Expose only Hamr so Blender retains its own NumPy and other binary modules.
+BLENDER_IMPORT = f"""
+import importlib.util
+import sys
+if "hamr" not in sys.modules:
+    spec = importlib.util.spec_from_file_location(
+        "hamr", {str(Path(__file__).resolve().parents[1] / "__init__.py")!r}
+    )
+    package = importlib.util.module_from_spec(spec)
+    sys.modules["hamr"] = package
+    spec.loader.exec_module(package)
+"""
+
+
+def resolve_blender(blender_path: str | Path | None = None) -> str:
+    """Prefer explicit overrides, then PATH, then standard macOS app locations."""
+    override = blender_path or os.environ.get("BLENDER_PATH")
+    if override:
+        path = Path(override).expanduser()
+        if path.suffix.lower() == ".app":
+            return str(path / "Contents/MacOS/Blender")
+        return os.path.expanduser(str(override))
+    found = shutil.which("blender")
+    if found:
+        return found
+    if sys.platform == "darwin":
+        for root in (Path("/Applications"), Path.home() / "Applications"):
+            binary = root / "Blender.app/Contents/MacOS/Blender"
+            if os.access(binary, os.X_OK):
+                return str(binary)
+    return "blender"
 
 
 class BlenderResult:
@@ -59,6 +88,7 @@ def run_blender_script(
     blender_args: list[str] | None = None,
     timeout: int = 600,
     env: dict[str, str] | None = None,
+    blender_path: str | Path | None = None,
 ) -> BlenderResult:
     """
     Run a Python script inside headless Blender.
@@ -77,26 +107,23 @@ def run_blender_script(
     if not script_path.exists():
         raise FileNotFoundError(f"Blender script not found: {script_path}")
 
-    # Build command
     cmd = [
-        BLENDER_EXE,
-        "--background",          # No GUI
-        "--python-use-system-env",  # ARM64 Linux fix
+        resolve_blender(blender_path or (env or {}).get("BLENDER_PATH")),
+        "--background",
+        "--python-exit-code",
+        "1",
+        "--python-expr",
+        BLENDER_IMPORT,
+        *(blender_args or []),
+        "--python",
+        str(script_path),
     ]
-
-    if blender_args:
-        cmd.extend(blender_args)
-
-    cmd.extend([
-        "--python", str(script_path),
-    ])
 
     if script_args:
         cmd.append("--")
         cmd.extend(script_args)
 
     # Environment
-    import os
     run_env = os.environ.copy()
     run_env["BLENDER_VRM_AUTOMATIC_LICENSE_CONFIRMATION"] = "true"
     if env:
@@ -144,6 +171,7 @@ def run_inline_script(
     python_code: str,
     timeout: int = 600,
     env: dict[str, str] | None = None,
+    blender_path: str | Path | None = None,
 ) -> BlenderResult:
     """
     Run inline Python code inside headless Blender.
@@ -153,46 +181,29 @@ def run_inline_script(
     """
     import tempfile
 
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".py", delete=False, prefix="hamr_"
-    ) as f:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, prefix="hamr_") as f:
         f.write(python_code)
         temp_path = f.name
 
     try:
-        result = run_blender_script(temp_path, timeout=timeout, env=env)
-        return result
+        return run_blender_script(temp_path, timeout=timeout, env=env, blender_path=blender_path)
     finally:
         Path(temp_path).unlink(missing_ok=True)
 
 
-def check_blender_available() -> bool:
-    """Check if Blender is installed and accessible."""
+def check_blender_available(blender_path: str | Path | None = None) -> bool:
+    return get_blender_version(blender_path) is not None
+
+
+def get_blender_version(blender_path: str | Path | None = None) -> str | None:
     try:
         result = subprocess.run(
-            [BLENDER_EXE, "--version"],
+            [resolve_blender(blender_path), "--version"],
             capture_output=True,
             text=True,
             timeout=10,
         )
-        return result.returncode == 0
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return False
-
-
-def get_blender_version() -> str | None:
-    """Get the Blender version string."""
-    try:
-        result = subprocess.run(
-            [BLENDER_EXE, "--version"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode == 0:
-            first_line = result.stdout.strip().split("\n")[0]
-            # "Blender 3.4.1" → "3.4.1"
-            return first_line.split()[-1] if first_line else None
+    except (OSError, subprocess.TimeoutExpired):
         return None
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return None
+    match = re.search(r"(?m)^Blender (\d+\.\d+(?:\.\d+)?)", result.stdout)
+    return match[1] if result.returncode == 0 and match else None

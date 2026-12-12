@@ -2,7 +2,7 @@
 Hamr Build Script — Runs INSIDE Blender via ``--python``.
 
 This is the Blender-side forge. It receives a Hamr CharacterSpec
-as JSON, applies all modifications, and exports a VRM 1.0 file.
+as JSON and exports an editable Blender scene, GLB or VRM 1.0 file.
 
 Embodies every hard-won lesson from Seiðr-Smiðja:
 - D-008: Never auto-map bones. Always be explicit.
@@ -33,6 +33,7 @@ import logging
 import os
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 logger = logging.getLogger("hamr_build")
@@ -214,6 +215,52 @@ def parse_args(argv: list[str]) -> dict:
     return args
 
 
+def addon_names() -> dict[str, str | None]:
+    """Discover legacy modules and Blender 4.2+ extension names."""
+    import addon_utils
+
+    names = [mod.__name__ for mod in addon_utils.modules()]
+    return {
+        "vrm_addon": next((n for n in names if n.split(".")[-1] in
+                           {"io_scene_vrm", "vrm", "vrm_addon_for_blender"}), None),
+        "mblab_addon": next((n for n in names if n.split(".")[-1].lower() in
+                             {"mblab", "mb-lab", "mb_lab"}), None),
+    }
+
+
+def _enable(module: str | None, label: str) -> None:
+    import addon_utils
+
+    if not module or not addon_utils.enable(module, default_set=False):
+        raise RuntimeError(f"Install {label} in Blender or use --base builtin")
+
+
+def _export_native(bpy, output: Path, spec: dict, *, starter: bool = False) -> None:
+    from hamr.export.variants import humanoid_vrm
+
+    if not any(obj.type == "MESH" and obj.data.polygons for obj in bpy.context.scene.objects):
+        raise ValueError("No mesh faces to export")
+    if starter and (limit := spec.get("_triangle_limit")):
+        triangles = sum(len(obj.data.loop_triangles) for obj in bpy.context.scene.objects
+                        if obj.type == "MESH")
+        if triangles > limit:
+            raise ValueError(f"{triangles} triangles exceed the {limit} budget")
+    if output.suffix == ".blend":
+        bpy.ops.file.pack_all()
+        result = bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=False)
+    else:
+        options = {"export_morph_normal": False} if starter else {}
+        if starter and "export_try_sparse_sk" in bpy.ops.export_scene.gltf.get_rna_type().properties:
+            options["export_try_sparse_sk"] = True
+        with tempfile.TemporaryDirectory(dir=output.parent) as work:
+            glb = Path(work) / "avatar.glb" if output.suffix == ".vrm" else output
+            result = bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", **options)
+            if "FINISHED" in result and output.suffix == ".vrm":
+                output.write_bytes(humanoid_vrm(glb.read_bytes(), spec))
+    if "FINISHED" not in result:
+        raise RuntimeError(f"Export to {output.suffix} returned {result}")
+
+
 def main() -> int:
     """Main build pipeline — runs inside Blender."""
     try:
@@ -252,52 +299,30 @@ def main() -> int:
     output_path = Path(args["output"])
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # ── Pre-flight: Performance budget check ──────────────────────────────
-    try:
-        from hamr.core.perf import check_budget, DEFAULT_PI5_BUDGET
-        char_spec = spec_data.get("character", spec_data)
-        perf_report = check_budget(char_spec, DEFAULT_PI5_BUDGET)
-        if not perf_report.within_budget:
-            logger.warning(f"⚠ Spec over budget: {perf_report.summary()}")
-            if not args.get("force_over_budget"):
-                logger.error("Aborting: spec exceeds performance budget. Use --force-over-budget to override.")
-                return 2
-        elif perf_report.warnings:
-            for w in perf_report.warnings:
-                logger.warning(f"Budget warning: {w}")
-    except Exception as exc:
-        logger.debug(f"Performance budget check skipped: {exc}")
-
-    # ── Step 0: Enable VRM Add-on ────────────────────────────────────────
-    try:
-        import addon_utils  # type: ignore
-        addon_utils.enable("io_scene_vrm", default_set=True)
-        try:
-            bpy.ops.wm.save_userpref()
-        except Exception:
-            pass
-        logger.info("VRM Add-on enabled")
-    except Exception as exc:
-        logger.warning(f"Could not enable VRM add-on: {exc}")
-
-    # ── Step 1: Clear scene ──────────────────────────────────────────────
+    base_path = args["base"]
+    addons = {} if base_path == "builtin" else addon_names()
     _clear_scene(bpy)
+    if base_path == "builtin" or (not base_path and not addons["mblab_addon"]):
+        from hamr.scripts.starter import build_starter
 
-    # ── Step 2: Import base mesh ─────────────────────────────────────────
-    base_path = args.get("base")
-    if base_path:
-        try:
-            _import_base(bpy, base_path)
-        except Exception as exc:
-            logger.error(f"Base mesh import failed: {exc}")
-            return 3
+        build_starter(spec_data, studio=output_path.suffix == ".blend")
+        _export_native(bpy, output_path, spec_data, starter=True)
+        return 0
+
+    if output_path.suffix == ".vrm" or str(base_path).lower().endswith(".vrm"):
+        _enable(addons["vrm_addon"], "VRM Add-on for Blender")
+    if not base_path or base_path == "mblab":
+        _enable(addons["mblab_addon"], "MB-Lab")
+        _generate_mblab_base(bpy)
     else:
-        # Try to use MB-Lab to generate a base mesh
-        try:
-            _generate_mblab_base(bpy)
-        except Exception as exc:
-            logger.error(f"MB-Lab base generation failed: {exc}")
-            return 3
+        _import_base(bpy, str(Path(base_path).resolve()))
+
+    cap = args["max_tex"]
+    for image in bpy.data.images:
+        width, height = image.size
+        if cap and max(width, height) > cap:
+            scale = cap / max(width, height)
+            image.scale(max(1, round(width*scale)), max(1, round(height*scale)))
 
     # ── Step 3: Apply spec transformations ────────────────────────────────
     forge_config = spec_data.pop("forge_config", None)
@@ -308,6 +333,10 @@ def main() -> int:
         import traceback
         traceback.print_exc(file=sys.stderr)
         return 4
+
+    if output_path.suffix in {".blend", ".glb"}:
+        _export_native(bpy, output_path, spec_data)
+        return 0
 
     # ── Find armature (used by integration steps) ───────────────────────
     armature_name = ""
@@ -485,20 +514,13 @@ def _import_base(bpy, base_path: str) -> None:
 
 def _generate_mblab_base(bpy) -> None:
     """Generate a base mesh using MB-Lab: init → auto_model → finalize."""
-    # Ensure MB-Lab addon is enabled
-    try:
-        bpy.ops.preferences.addon_enable(module="mb-lab")
-        logger.info("MB-Lab addon enabled")
-    except Exception:
-        pass  # May already be enabled
-
     # FP-3: CANCELLED result from MB-Lab often indicates a silent failure.
     # Log a warning, retry once, and raise BuildError if still CANCELLED.
     # Step 1: Initialize character (creates base mesh f_af01 + armature)
     try:
         result = bpy.ops.mbast.init_character()
         if "CANCELLED" in result:
-            logger.warning(f"MB-Lab init_character returned CANCELLED — retrying once")
+            logger.warning("MB-Lab init_character returned CANCELLED — retrying once")
             result = bpy.ops.mbast.init_character()
             if "CANCELLED" in result:
                 from hamr.core.errors import BuildError
@@ -587,6 +609,9 @@ def _tint_texture(bpy, mat_name: str, target_hsv: tuple, blend: float = 0.6) -> 
     """Tint a material's base color texture towards target HSV."""
     mat = bpy.data.materials.get(mat_name)
     if mat is None:
+        return False
+
+    if not mat.node_tree:
         return False
 
     # Try Principled BSDF
@@ -748,10 +773,8 @@ def _apply_clothing_from_forge(bpy, forge_config: dict) -> None:
     applied = 0
     for layer in clothing_layers:
         mesh_pattern = layer.get("mesh_pattern", "")
-        mat_category = layer.get("material_category", "fabric")
         mat_props = layer.get("material_properties", {})
         primary_hsv = layer.get("primary_hsv")
-        accent_hsv = layer.get("accent_hsv")
 
         if not mesh_pattern:
             continue
@@ -789,10 +812,8 @@ def _apply_hair_from_forge(bpy, forge_config: dict) -> None:
     if not hair_config:
         return
 
-    style_template = hair_config.get("style_template", {})
     curl = hair_config.get("curl_tightness", 0.0)
     volume = hair_config.get("volume", 0.7)
-    physics = hair_config.get("physics_config", {})
 
     # Apply curl tightness and volume to shape keys
     applied = 0
@@ -1186,7 +1207,6 @@ def _integrate_clothing_meshes(bpy, spec_data: dict, forge_config, armature_name
     ClothingMeshGenerator with shrinkwrap and weight transfer.
     """
     from hamr.clothing.mesh import ClothingMeshGenerator
-    from hamr.core.models import ClothingSpec
 
     clothing_specs = (
         spec_data.get("clothing", []) if isinstance(spec_data, dict) else []
@@ -1275,11 +1295,11 @@ def _integrate_spring_bones(bpy, armature_name: str, spec_data: dict,
     with appropriate collider spheres.
     """
     from hamr.rigs.spring_bones import (
-        configure_hair_spring,
+        SpringBoneCollider,
+        apply_spring_bones,
         configure_breast_spring,
         configure_clothing_spring,
-        apply_spring_bones,
-        SpringBoneCollider,
+        configure_hair_spring,
     )
 
     # Build collider list from defaults (convert dicts to SpringBoneCollider objects)

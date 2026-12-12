@@ -7,21 +7,9 @@ every constraint lives here. No module owns parameters that belong to another.
 
 from __future__ import annotations
 
-import yaml
 from pathlib import Path
-from typing import Optional
 
-from hamr.core.models import (
-    CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    ClothingSpec,
-    SkinSpec,
-    ExpressionSpec,
-    PhysicsSpec,
-    ExportSpec,
-)
+from hamr.core.models import CharacterSpec
 from hamr.core.validate import validate_spec
 
 
@@ -40,6 +28,8 @@ class Spec:
     @classmethod
     def from_yaml(cls, path: str | Path) -> Spec:
         """Load a character spec from a YAML file."""
+        import yaml
+
         path = Path(path)
         if not path.exists():
             raise FileNotFoundError(f"Spec file not found: {path}")
@@ -57,6 +47,8 @@ class Spec:
 
     def to_yaml(self, path: str | Path) -> Path:
         """Export the spec to a YAML file."""
+        import yaml
+
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
 

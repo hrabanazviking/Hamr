@@ -2,10 +2,10 @@
 Hamr CLI — The forge's command-line interface.
 
 Usage:
-    hamr build --spec spec.yaml                     # Build from spec file
+    hamr build spec.yaml                     # Build from spec file
     hamr build --preset anime_girl_default           # Build from preset
     hamr build --preset anime_girl_warrior --budget minimal
-    hamr build --spec spec.yaml --budget high --force-over-budget
+    hamr build spec.yaml --budget high --force-over-budget
     hamr validate spec.yaml
     hamr inspect output/avatar.vrm --targets VRCHAT
     hamr list-presets [--what character|body|all]
@@ -21,9 +21,15 @@ import json
 import sys
 from pathlib import Path
 
-from hamr.core.a11y import CLIOptions, format_output, format_json_output, format_error, should_suppress_output, get_actionable_suggestion
+from hamr.core.a11y import (
+    CLIOptions,
+    format_error,
+    format_json_output,
+    format_output,
+    should_suppress_output,
+)
 from hamr.core.constants import BODY_PRESETS
-from hamr.core.errors import HamrError, SpecValidationError
+from hamr.core.errors import HamrError
 from hamr.core.presets import CHARACTER_PRESETS
 
 
@@ -39,193 +45,65 @@ def _a11y_from_args(args: argparse.Namespace) -> CLIOptions:
 
 def cmd_build(args: argparse.Namespace) -> int:
     """Build a character from a spec file or preset."""
-    from hamr.core.pipeline import BuildPipeline
-    from hamr.core.spec import Spec
     from hamr.core.builder import _resolve_forges
     from hamr.core.perf import MEMORY_TIERS, check_budget
-    from hamr.core.presets import CHARACTER_PRESETS, resolve_preset
+    from hamr.core.pipeline import DEFAULT_BASE, BuildPipeline
+    from hamr.core.presets import resolve_preset
+    from hamr.core.spec import Spec
 
     opts = _a11y_from_args(args)
 
-    # ── Resolve spec source: either --preset or spec file ──────────
-    if args.preset:
-        # Build from a named preset
-        if args.preset not in CHARACTER_PRESETS:
-            if opts.json_output:
-                print(format_json_output(format_error(
-                    FileNotFoundError(f"Unknown preset: {args.preset!r}"), opts
-                ), opts), file=sys.stderr)
-            else:
-                print(format_output(f"✗ Unknown preset: {args.preset!r}", severity="error", options=opts), file=sys.stderr)
-                print(format_output(f"  Available: {', '.join(sorted(CHARACTER_PRESETS.keys()))}", severity="info", options=opts),
-                      file=sys.stderr)
-            return 2
-
-        preset_data = resolve_preset(args.preset)
-        preset_info = CHARACTER_PRESETS[args.preset]
-        print(f"📐 Preset: {preset_info['display_name']}")
-        print(f"   {preset_info['description']}")
-
-    # ── Dry-run mode: resolve spec and forges, no Blender ───────────
-    if args.dry_run:
-        spec_path = getattr(args, "spec", None)
-        if spec_path:
-            try:
-                spec = Spec.from_yaml(args.spec)
-                print(f"✓ Spec parsed: {spec.character.name}")
-            except SpecValidationError as e:
-                print(f"✗ Validation failed: {e}", file=sys.stderr)
-                return 2
-            except Exception as e:
-                print(f"✗ Spec parse error: {e}", file=sys.stderr)
-                return 2
-        elif args.preset:
-            spec_name = CHARACTER_PRESETS[args.preset]["spec"].get("name", args.preset)
-            print(f"✓ Preset resolved: {args.preset}")
+    try:
+        if args.spec and args.preset:
+            raise ValueError("Choose a spec file or a preset")
+        if args.preset:
+            spec = Spec.from_dict(resolve_preset(args.preset))
+        elif args.spec:
+            spec = Spec.from_yaml(args.spec)
         else:
-            print("✗ Specify --spec or --preset", file=sys.stderr)
-            return 2
+            raise ValueError("Provide a spec file or --preset")
+        if args.max_tex < 0:
+            raise ValueError("--max-tex must be nonnegative")
+    except Exception as exc:
+        message = format_json_output({"success": False, "errors": [str(exc)]}, opts)
+        print(message if opts.json_output else str(exc), file=sys.stderr)
+        return 2
 
-        # Show forge resolution
-        if spec_path:
-            forge_config = _resolve_forges(spec.character)
-            print("✓ Forges resolved:")
-            if forge_config.get("hair"):
-                h = forge_config["hair"]
-                print(f"  Hair: curl={h.get('curl_tightness', 0.0):.2f}, "
-                      f"volume={h.get('volume', 0.0):.2f}, "
-                      f"gradient={h.get('gradient_preset', '?')}, "
-                      f"shells={h.get('style_template', {}).get('shell_count', '?') if isinstance(h.get('style_template'), dict) else '?'}")
-            if forge_config.get("face"):
-                f = forge_config["face"]
-                n_keys = len(f.get("shape_keys", {}))
-                elf_factor = f.get("ear_elf_factor", "?")
-                lip_full = f.get("lip_fullness", "?")
-                print(f"  Face: {n_keys} shape keys, "
-                      f"elf_factor={elf_factor}, "
-                      f"lip_fullness={lip_full}")
-            if forge_config.get("clothing"):
-                c = forge_config["clothing"]
-                print(f"  Clothing: {len(c)} items")
-                for item in c:
-                    name = item.get("name", "?") if isinstance(item, dict) else getattr(item, "name", "?")
-                    ctype = item.get("cloth_type", "?") if isinstance(item, dict) else getattr(item, "cloth_type", "?")
-                    mat = item.get("material_category", "?") if isinstance(item, dict) else getattr(item, "material_category", "?")
-                    print(f"    - {name}: {ctype} ({mat})")
-
-        # Show budget summary in dry-run
-        budget = MEMORY_TIERS.get(args.budget, MEMORY_TIERS["balanced"])
-        print(f"\n💰 Budget tier: {args.budget}")
-        print(f"   Max triangles: {budget.max_triangles}")
-        print(f"   Max memory: {budget.max_memory_mb:.0f} MB")
-        print(f"   Max build time: {budget.max_build_time_seconds:.0f}s")
-        if args.force_over_budget:
-            print("   ⚠  Force-over-budget: budget check skipped")
-
-        print("\n⚡ Dry run complete — no Blender launched.")
+    budget = MEMORY_TIERS[args.budget]
+    if args.dry_run:
+        config = _resolve_forges(spec.character)
+        if opts.json_output:
+            print(format_json_output({"name": spec.character.name, "budget": args.budget,
+                                      "forges": config}, opts))
+        elif not opts.quiet:
+            print(f"Dry run complete — {spec.character.name}")
+            print(f"Hair: {spec.character.hair.style}, {spec.character.hair.length}")
+            print(f"Clothing: {len(config['clothing'])} items")
+            print(f"Budget tier: {args.budget}")
+            if args.force_over_budget:
+                print("Force-over-budget enabled")
         return 0
 
-    # ── Full build mode ─────────────────────────────────────────────
-    spec_path = getattr(args, "spec", None)
+    limit = args.max_tex or (0 if args.force_over_budget else budget.max_texture_resolution)
+    base = args.base or DEFAULT_BASE
+    # The Pi 5 estimates model MB-Lab hair shells and textures, absent on the starter.
+    report = None if base == "builtin" else check_budget(spec.character, budget, max_tex=limit or 2048)
+    if report and not report.within_budget and not args.force_over_budget:
+        error = f"{report.summary()}\nUse --force-over-budget to override."
+        print(format_json_output({"success": False, "errors": [error]}, opts)
+              if opts.json_output else error, file=sys.stderr)
+        return 3
 
-    pipeline = BuildPipeline(
-        blender_path=args.blender_path,
-        blender_timeout=args.timeout,
-        keep_temp=args.keep_temp,
+    timeout = args.timeout
+    if base == "builtin" and not args.force_over_budget:
+        timeout = min(timeout, int(budget.max_build_time_seconds))
+    pipeline = BuildPipeline(blender_path=args.blender_path, blender_timeout=timeout,
+                             keep_temp=args.keep_temp)
+    result = pipeline.build(
+        spec, args.out, format=args.format or spec.character.export.format, base_mesh=base,
+        validate=not args.no_validate, max_tex=limit,
+        max_triangles=0 if args.force_over_budget else budget.max_triangles,
     )
-
-    # Determine performance budget tier
-    budget = MEMORY_TIERS.get(args.budget, MEMORY_TIERS["balanced"])
-
-    # If a preset is specified, resolve it and write a temp spec
-    if args.preset:
-        preset_data = resolve_preset(args.preset)
-        preset_info = CHARACTER_PRESETS[args.preset]
-        print(f"📐 Preset: {preset_info['display_name']}")
-        print(f"   {preset_info['description']}")
-
-        # We need a spec file path for the pipeline — if no spec is
-        # provided, write the preset data to a temp file
-        if not spec_path:
-            import tempfile
-            from hamr.core.models import CharacterSpec
-
-            # Build a CharacterSpec from the preset dict
-            char_spec = CharacterSpec.from_dict(preset_data)
-            safe_name = char_spec.name.replace(" ", "_").lower()
-
-            # Write preset to a temp YAML file
-            output_dir = Path(args.out)
-            output_dir.mkdir(parents=True, exist_ok=True)
-            spec_path = str(output_dir / f".hamr_{safe_name}_preset.yaml")
-
-            # Write as YAML
-            try:
-                from hamr.core.spec import Spec
-                temp_spec = Spec(character=char_spec)
-                temp_spec.to_yaml(spec_path)
-            except Exception:
-                # Fallback: write as JSON which Spec.from_yaml can also parse
-                import yaml
-                # Build minimal YAML structure
-                yaml_data = {"character": preset_data}
-                with open(spec_path, "w") as f:
-                    yaml.dump(yaml_data, f, default_flow_style=False)
-
-    # Parse the spec and run budget check before launching Blender
-    if spec_path:
-        try:
-            spec_obj = Spec.from_yaml(spec_path)
-        except SpecValidationError as e:
-            print(f"✗ Validation failed: {e}", file=sys.stderr)
-            return 2
-        except Exception as e:
-            print(f"✗ Spec parse error: {e}", file=sys.stderr)
-            return 2
-
-        # ── Performance budget pre-flight check ─────────────────────
-        perf_report = check_budget(spec_obj.character, budget)
-        if not perf_report.within_budget and not args.force_over_budget:
-            print(f"\n{'=' * 60}", file=sys.stderr)
-            print("⚠  PERFORMANCE BUDGET CHECK FAILED", file=sys.stderr)
-            print(f"{'=' * 60}", file=sys.stderr)
-            print(perf_report.summary(), file=sys.stderr)
-            print(f"\n✗ Build exceeds {args.budget} budget tier. "
-                  "Use --force-over-budget to override.", file=sys.stderr)
-            return 3  # Exit code 3 = budget exceeded
-        elif not perf_report.within_budget and args.force_over_budget:
-            print("⚠  Performance budget exceeded — continuing due to --force-over-budget",
-                  file=sys.stderr)
-            print(perf_report.summary(), file=sys.stderr)
-        elif perf_report.warnings:
-            print("⚠  Performance budget warnings:")
-            for w in perf_report.warnings:
-                print(f"   {w}")
-
-    try:
-        result = pipeline.build(
-            spec_path=spec_path or "",
-            output_dir=args.out,
-            format=args.format,
-            base_mesh=args.base,
-            validate=not args.no_validate,
-            max_tex=args.max_tex,
-            force_over_budget=args.force_over_budget,
-        )
-    except SpecValidationError as e:
-        if opts.json_output:
-            print(format_json_output(format_error(e, opts), opts), file=sys.stderr)
-        else:
-            print(format_output(f"✗ Validation failed: {e}", severity="error", options=opts), file=sys.stderr)
-            print(format_output(f"  Suggestion: {get_actionable_suggestion(e)}", severity="info", options=opts), file=sys.stderr)
-        return 2
-    except HamrError as e:
-        if opts.json_output:
-            print(format_json_output(format_error(e, opts), opts), file=sys.stderr)
-        else:
-            print(format_output(f"✗ Build error: {e}", severity="error", options=opts), file=sys.stderr)
-            print(format_output(f"  Suggestion: {get_actionable_suggestion(e)}", severity="info", options=opts), file=sys.stderr)
-        return 1
 
     if result.success:
         if opts.json_output:
@@ -255,6 +133,24 @@ def cmd_build(args: argparse.Namespace) -> int:
             for err in result.errors:
                 print(format_output(f"  • {err}", severity="error", options=opts), file=sys.stderr)
         return 1
+
+
+def cmd_variants(args: argparse.Namespace) -> int:
+    """Reuse geometry to try multiple material colors in one command."""
+    from hamr.export.variants import variants
+
+    opts = _a11y_from_args(args)
+    try:
+        files = variants(Path(args.path), args.material, args.colors, Path(args.out))
+    except (OSError, ValueError, KeyError, IndexError, AttributeError, TypeError) as exc:
+        print(format_json_output({"success": False, "errors": [str(exc)]}, opts)
+              if opts.json_output else str(exc), file=sys.stderr)
+        return 1
+    if opts.json_output:
+        print(format_json_output({"outputs": [str(p) for p in files]}, opts))
+    elif not opts.quiet:
+        print(f"Wrote {len(files)} variants to {args.out}")
+    return 0
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
@@ -401,7 +297,7 @@ def cmd_check_env(args: argparse.Namespace) -> int:
     from hamr.core.pipeline import BuildPipeline
 
     opts = _a11y_from_args(args)
-    pipeline = BuildPipeline()
+    pipeline = BuildPipeline(blender_path=getattr(args, "blender_path", None))
     env = pipeline.check_environment()
 
     blender_ok = env.get("blender_available", False)
@@ -417,21 +313,21 @@ def cmd_check_env(args: argparse.Namespace) -> int:
     print("=" * 40)
 
     print(f"  Blender:     {'✓ ' + str(env.get('blender_version', '')) if blender_ok else '✗ Not found'}")
-    print(f"  VRM Addon:   {'✓ Installed' if env.get('vrm_addon') else '✗ Not found' if env.get('vrm_addon') is not None else '? Unknown'}")
-    print(f"  MB-Lab:      {'✓ Installed' if env.get('mblab_addon') else '✗ Not found' if env.get('mblab_addon') is not None else '? Unknown'}")
-    print(f"  Build Script:{'✓ Found' if env.get('build_script') else '✗ Not found'}")
-
+    print(f"  Build script: {'✓ Found' if env.get('build_script') else '✗ Not found'}")
     if blender_ok:
+        print(f"  {env.get('blender_path', '')}")
+        print("  Built-in character supports .blend, .glb and .vrm")
+        for label, key in (("VRM Add-on", "vrm_addon"), ("MB-Lab", "mblab_addon")):
+            status = {True: "installed", False: "not installed", None: "unknown"}[env.get(key)]
+            print(f"  {label} (optional): {status}")
         return 0
-    else:
-        print(format_output("\n⚠  Blender not found. Install Blender and add it to PATH.", severity="warning", options=opts))
-        print(format_output("   Or specify path with --blender-path.", severity="info", options=opts))
-        return 1
+    print("Blender not found. Install Blender.app or use --blender-path.")
+    return 1
 
 
 def cmd_version(args: argparse.Namespace) -> int:
     """Print version information."""
-    from hamr import __version__, __author__
+    from hamr import __author__, __version__
 
     opts = _a11y_from_args(args)
 
@@ -533,8 +429,8 @@ def main() -> int:
         help="Path to YAML spec file (optional if --preset is used)",
     )
     build_parser.add_argument("--out", "-o", default="output/", help="Output directory")
-    build_parser.add_argument("--format", "-f", default="vrm1", choices=["vrm1", "glb", "blend"])
-    build_parser.add_argument("--base", "-b", default=None, help="Base mesh path (.vrm, .fbx, .glb)")
+    build_parser.add_argument("--format", "-f", choices=["vrm1", "vrm", "glb", "blend"], help="Override the spec format (default vrm1)")
+    build_parser.add_argument("--base", "-b", default=None, help="Base mesh (.vrm, .fbx, .glb, .obj), builtin or mblab")
     build_parser.add_argument("--no-validate", action="store_true", help="Skip validation")
     build_parser.add_argument(
         "--preset", "-p", default=None,
@@ -554,10 +450,17 @@ def main() -> int:
     build_parser.add_argument("--dry-run", action="store_true", help="Resolve spec and forges without launching Blender")
     build_parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output with forge details")
     build_parser.add_argument("--keep-temp", action="store_true", help="Keep temp files (debug)")
-    build_parser.add_argument("--max-tex", type=int, default=0, help="Max texture resolution (0=unlimited)")
+    build_parser.add_argument("--max-tex", type=int, default=0, help="Texture cap in pixels (defaults to budget limit)")
     build_parser.add_argument("--timeout", type=int, default=600, help="Blender timeout in seconds")
-    build_parser.add_argument("--blender-path", default=None, help="Path to Blender executable")
+    build_parser.add_argument("--blender-path", default=None, help="Blender executable or macOS .app")
     build_parser.set_defaults(func=cmd_build)
+
+    variants = subparsers.add_parser("variants", help="Try material colors on a GLB or VRM")
+    variants.add_argument("path", help="Existing .glb or .vrm")
+    variants.add_argument("material", help="Exact name, e.g. Hair, Iris, Outfit")
+    variants.add_argument("colors", nargs="+", help="RGB swatches, e.g. 8246FA 009C90")
+    variants.add_argument("--out", "-o", default="output/", help="Directory for new variants")
+    variants.set_defaults(func=cmd_variants)
 
     # validate
     validate_parser = subparsers.add_parser("validate", help="Validate spec without building")
@@ -593,7 +496,9 @@ def main() -> int:
     verify_rig_parser.set_defaults(func=cmd_verify_rig)
 
     # check-env
-    subparsers.add_parser("check-env", help="Check build environment").set_defaults(func=cmd_check_env)
+    env_parser = subparsers.add_parser("check-env", help="Check build environment")
+    env_parser.add_argument("--blender-path", help="Blender executable or macOS .app")
+    env_parser.set_defaults(func=cmd_check_env)
 
     # version
     subparsers.add_parser("version", help="Print version").set_defaults(func=cmd_version)
@@ -615,7 +520,7 @@ def main() -> int:
         parser.print_help()
         return 1
 
-    return args.func(args)
+    return int(args.func(args))
 
 
 if __name__ == "__main__":

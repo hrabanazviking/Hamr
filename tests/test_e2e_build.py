@@ -680,10 +680,9 @@ class TestBlenderBuildE2E:
         )
         result = execute_blender_build(config)
 
-        # The build may fail due to missing VRM addon or base mesh,
-        # but it should at least launch Blender and return a result
-        assert isinstance(result, E2EBuildResult)
+        assert result.success, result.error
         assert result.spec_name == "chibi_cute"
-        # If successful, verify we got some stages completed
-        if result.success:
-            assert len(result.stages_completed) > 0
+        assert result.output_path.is_file()
+        assert result.total_triangles > 0
+        assert result.bone_count == 25
+        assert result.stages_completed
