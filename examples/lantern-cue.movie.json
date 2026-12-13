@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "title": "Lantern Cue",
+  "producer": "hamr-local",
+  "fps": 24,
+  "rate": 48000,
+  "width": 384,
+  "height": 216,
+  "master": "master.wav",
+  "stems": {"melody": "melody.wav", "pulse": "pulse.wav"},
+  "beats": [0, 24000, 48000, 72000],
+  "character": {
+    "spec": "character.yaml",
+    "canon": "Tsubaki wears a crimson tunic with gold trim. Keep the same pale lilac hair, amber eyes and plum scarf through the lantern festival."
+  },
+  "budget": {"max_attempts_per_shot": 3, "max_total_frames": 120, "external_cents": 0},
+  "shots": [
+    {
+      "id": "welcome",
+      "start": 0,
+      "end": 24,
+      "direction": "Arc around the lanterns. Tsubaki spots a friend and waves on the second beat.",
+      "source": {"type": "hamr", "camera": "arc", "action": "wave"}
+    },
+    {
+      "id": "reply",
+      "start": 24,
+      "end": 48,
+      "direction": "Cut closer on the third beat. Tsubaki answers with a blink and gentle nod.",
+      "source": {"type": "hamr", "camera": "push", "action": "nod"}
+    }
+  ]
+}

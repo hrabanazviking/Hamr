@@ -97,6 +97,11 @@ def validate_spec(spec: CharacterSpec) -> list[str]:
             f"face.eyes.shape: '{spec.face.eyes.shape}' not in {VALID_EYE_SHAPES}"
         )
 
+    if spec.face.eyes.makeup not in ("standard", "rose"):
+        errors.append("face.eyes.makeup must be standard or rose")
+    if spec.face.eyes.lashes not in ("standard", "fans"):
+        errors.append("face.eyes.lashes must be standard or fans")
+
     if not (0.3 <= spec.face.eyes.size <= 2.0):
         errors.append(
             f"face.eyes.size: {spec.face.eyes.size} outside range [0.3, 2.0]"
@@ -111,8 +116,21 @@ def validate_spec(spec: CharacterSpec) -> list[str]:
     if spec.hair.groom is not None:
         errors.extend(spec.hair.groom.errors())
 
-    if spec.hair.fringe not in ("classic", "swept"):
-        errors.append("hair.fringe must be classic or swept")
+    if spec.hair.fringe not in ("classic", "swept", "layered", "woven"):
+        errors.append("hair.fringe must be classic, swept, layered or woven")
+
+    finish = spec.hair.finish
+    if finish not in ("standard", "directional", "satin"):
+        errors.append("hair.finish must be standard, directional or satin")
+    if finish in ("directional", "satin") and spec.hair.fringe not in (
+        "layered", "woven"
+    ):
+        errors.append(f"hair.finish {finish} requires hair.fringe layered or woven")
+    bloom = spec.hair.bloom
+    if type(bloom) not in (int, float) or not 0 <= bloom <= 1:
+        errors.append("hair.bloom must be in [0, 1]")
+    elif bloom and finish not in ("directional", "satin"):
+        errors.append("hair.bloom requires hair.finish directional or satin")
 
     strength = spec.hair.highlight_strength
     if type(strength) not in (int, float) or not 0 <= strength <= 1:

@@ -1,0 +1,38 @@
+{
+  "example": "Hypothetical independent review of a stylized harbor shot",
+  "report": "output/harbor-review/analysis.json",
+  "accepted_reference_sha256": null,
+  "render_candidate_sha256": null,
+  "reviewer": null,
+  "reference_shot": "s002",
+  "target_shot": "lantern",
+  "target_time": "00:01.500",
+  "category": "motion continuity",
+  "compare_against": "In the accepted take the lantern clears the roof before the chime.",
+  "symptom": "The lantern jumps from below the roof to above it in one frame at the chime.",
+  "retest": "Move the release four frames earlier. Keep the camera and audio fixed.",
+  "pass_condition": "The lantern rises continuously and clears the roof before the chime.",
+  "realism_requested": false,
+  "realism_grade": null,
+  "retry_limit": 2,
+  "retries_used": 0,
+  "decision": "pending",
+  "keywords": ["lantern silhouette", "slow rise", "clear roofline", "chime"],
+  "proposed_movie_fields": {
+    "direction": "Hold the roofline still as the lantern floats clear before the chime.",
+    "recipe": {
+      "version": 1,
+      "name": "atmospheric_space",
+      "style": "stylized",
+      "subject": "A paper lantern over a harbor",
+      "composition": "Low roofline with open sky above the lantern",
+      "camera_start": "Wide view from across the canal",
+      "camera_end": "Same framing through the chime",
+      "lighting": "Warm paper glow against a cool dusk sky",
+      "palette": "Indigo, amber and slate",
+      "sound": "One wind chime after the lantern clears the roof",
+      "sound_frame": 12,
+      "evidence": []
+    }
+  }
+}

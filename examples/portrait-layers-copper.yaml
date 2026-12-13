@@ -1,0 +1,195 @@
+name: Rowan
+portrait:
+  profile: general-v1
+  references: []
+  unknown_views: [front, three-quarter, side, back, overhead]
+  proportions:
+    chin_raise: 0.52
+    chin_width: 1.15
+    cheek_width: 1.08
+    eye_width: 0.99
+    eye_spacing: 0.96
+    eye_height: 0.99
+    canthus_deg: -4
+    iris_scale: 1.2
+  lashes:
+    density: 1.18
+    taper: 0.91
+    direction: 1.21
+    length: 0.93
+  makeup:
+    liner: 0.73
+    liner_hex: '#133533'
+    shadow: 0.71
+    shadow_hex: '#43867C'
+  cut:
+    fringe: blunt
+    left_length: 1.18
+    right_length: 0.66
+    guides:
+    - name: Temple curl
+      side: left
+      points: [[3.8, -1.7, 94, 0.32], [4.82, -2.61, 91.6, 0.65], [4.97, -2.85, 88.21, 0.54], [4.37, -3.38, 85.62, 0.32],
+        [3.54, -3.77, 85.13, 0.014]]
+      depth: 0.53
+      taper: 0.87
+      twist_deg: -45
+    ribbon_light: 0.27
+    stroke_contrast: 0.31
+    lock_fit:
+      Fringe 3:
+        path: [[0.14, -0.79, 98.81, 0.11], [-0.25, -2.67, 99, 0.61], [-0.39, -4.83, 96.59, 1.06], [-0.71, -5.4, 94.14, 0.7],
+          [-1.31, -5.25, 92.55, 0.01]]
+        depth: 0.38
+      Guide Temple curl 1:
+        offsets: [[1, 0.22, -0.4, -0.83, 0.95]]
+        roll_deg: 33
+      Frame -1:
+        offsets: [[0.28, -0.18, -0.02, 0, 0.94], [0.59, -0.576, 0.17, 0, 0.92], [1, -0.1, 0, 0, 1]]
+      Edge -1:
+        offsets: [[0.28, -0.18, -0.02, 0, 0.94], [0.59, -0.576, 0.17, 0, 0.92], [1, -0.1, 0, 0, 1]]
+      Frame 1:
+        offsets: [[0.28, 0.18, -0.02, 0, 0.94], [0.59, 0.576, 0.17, 0, 0.92], [1, 0.1, 0, 0, 1]]
+      Edge 1:
+        offsets: [[0.28, 0.18, -0.02, 0, 0.94], [0.59, 0.576, 0.17, 0, 0.92], [1, 0.1, 0, 0, 1]]
+  eye_fit:
+    left:
+      iris_width: 0.93
+      pupil_width: 0.44
+      iris_x: 0.06
+      iris_height: 0.92
+      glints: []
+      facets: 0.49
+      tilt_deg: -4.4
+      upper: [1.1, 1.11, 1.1, 0.9, 0.79]
+      brush: [0.012, 0.041, 0.063, 0.07, 0.09, 0.133, 0.066]
+      panels:
+      - name: Upper umbra
+        color: '#173133'
+        sections: [[-0.87, 0.01, 0.06], [-0.6, -0.09, 0.54], [-0.13, -0.23, 0.84], [0.29, -0.15, 0.82], [0.63, -0.05, 0.61],
+          [0.88, 0.03, 0.12]]
+        role: pigment
+      - name: Colored pool
+        color: '#279583'
+        sections: [[-0.88, -0.13, 0.014], [-0.76, -0.47, 0.06], [-0.39, -0.79, -0.04], [0, -0.89, -0.18], [0.35, -0.79,
+            -0.02], [0.73, -0.52, 0.06], [0.85, -0.14, -0.01]]
+        role: pigment
+      - name: Inner plane
+        color: '#63DEC5'
+        sections: [[-0.77, -0.31, -0.13], [-0.65, -0.56, -0.1], [-0.41, -0.72, -0.13], [-0.27, -0.52, -0.26], [-0.18, -0.45,
+            -0.37]]
+        role: pigment
+      - name: Petal
+        color: '#8CF0C7'
+        sections: [[-0.31, -0.78, -0.61], [-0.16, -0.84, -0.39], [0.13, -0.85, -0.36], [0.29, -0.71, -0.49]]
+        role: pigment
+      - name: Outer plane
+        color: '#61CBB8'
+        sections: [[0.2, -0.34, -0.27], [0.37, -0.68, -0.12], [0.64, -0.55, -0.07], [0.78, -0.29, -0.09], [0.81, -0.19,
+            -0.15]]
+        role: pigment
+      - name: Violet chip
+        color: '#5EB5CC'
+        sections: [[0.27, 0.32, 0.34], [0.39, 0.23, 0.44], [0.53, 0.25, 0.39], [0.56, 0.32, 0.34]]
+        role: light
+      - name: Corneal window
+        color: '#FFEDF4'
+        sections: [[-0.825, 0.22, 0.34], [-0.775, 0.14, 0.438], [-0.68, 0.125, 0.49], [-0.56, 0.175, 0.47], [-0.516, 0.262,
+            0.394]]
+        role: light
+      - name: Low reflection
+        color: '#BEFAD6'
+        sections: [[-0.654, -0.372, -0.284], [-0.58, -0.47, -0.26], [-0.49, -0.43, -0.22], [-0.45, -0.38, -0.34]]
+        role: light
+      clusters: [[0.54, 0.37, 0.061, 0.9, 0.26], [0.77, 0.47, 0.083, 1.2, 0.29]]
+      travel: 0.23
+      outer_lift: 0.064
+      pupil_slant: 0.22
+    right:
+      iris_width: 0.99
+      pupil_width: 0.445
+      iris_x: -0.04
+      iris_height: 1.03
+      glints: []
+      facets: 0.37
+      tilt_deg: -2.6
+      brush: [0.012, 0.041, 0.063, 0.07, 0.09, 0.133, 0.066]
+      panels:
+      - name: Upper umbra
+        color: '#173133'
+        sections: [[-0.87, 0.01, 0.06], [-0.6, -0.09, 0.54], [-0.13, -0.23, 0.84], [0.29, -0.15, 0.82], [0.63, -0.05, 0.61],
+          [0.88, 0.03, 0.12]]
+        role: pigment
+      - name: Colored pool
+        color: '#279583'
+        sections: [[-0.88, -0.13, 0.014], [-0.76, -0.47, 0.06], [-0.39, -0.79, -0.04], [0, -0.89, -0.18], [0.35, -0.79,
+            -0.02], [0.73, -0.52, 0.06], [0.85, -0.14, -0.01]]
+        role: pigment
+      - name: Inner plane
+        color: '#63DEC5'
+        sections: [[-0.77, -0.31, -0.13], [-0.65, -0.56, -0.1], [-0.41, -0.72, -0.13], [-0.27, -0.52, -0.26], [-0.18, -0.45,
+            -0.37]]
+        role: pigment
+      - name: Petal
+        color: '#8CF0C7'
+        sections: [[-0.31, -0.78, -0.61], [-0.16, -0.84, -0.39], [0.13, -0.85, -0.36], [0.29, -0.71, -0.49]]
+        role: pigment
+      - name: Outer plane
+        color: '#61CBB8'
+        sections: [[0.2, -0.34, -0.27], [0.37, -0.68, -0.12], [0.64, -0.55, -0.07], [0.78, -0.29, -0.09], [0.81, -0.19,
+            -0.15]]
+        role: pigment
+      - name: Violet chip
+        color: '#5EB5CC'
+        sections: [[0.27, 0.32, 0.34], [0.39, 0.23, 0.44], [0.53, 0.25, 0.39], [0.56, 0.32, 0.34]]
+        role: light
+      - name: Corneal window
+        color: '#FFEDF4'
+        sections: [[-0.825, 0.22, 0.34], [-0.775, 0.14, 0.438], [-0.68, 0.125, 0.49], [-0.56, 0.175, 0.47], [-0.516, 0.262,
+            0.394]]
+        role: light
+      - name: Low reflection
+        color: '#BEFAD6'
+        sections: [[-0.654, -0.372, -0.284], [-0.58, -0.47, -0.26], [-0.49, -0.43, -0.22], [-0.45, -0.38, -0.34]]
+        role: light
+      clusters: [[0.54, 0.37, 0.061, 0.9, 0.26], [0.77, 0.47, 0.083, 1.2, 0.29]]
+      travel: 0.23
+      outer_lift: 0.064
+      pupil_slant: 0.22
+body:
+  height_cm: 160
+  skin:
+    base_hex: '#B37457'
+face:
+  jaw: round
+  eyes:
+    shape: round
+    size: 1.04
+    iris_hex: '#64E3CA'
+    makeup: standard
+    lashes: standard
+hair:
+  style: bob
+  fringe: layered
+  finish: directional
+  length: medium
+  volume: 0.48
+  highlight_strength: 0.36
+  color:
+    roots: '#4B2017'
+    mid: '#B74927'
+    tips: '#F38A39'
+  groom:
+    preset: anime
+    device: cpu
+    guide_count: 320
+    strand_count: 3200
+    points: 24
+    seed: 3217
+    samples: 7
+clothing:
+- primary_hex: '#174039'
+  accent_hex: '#49877D'
+  trim_hex: '#D6C386'
+export:
+  format: blend

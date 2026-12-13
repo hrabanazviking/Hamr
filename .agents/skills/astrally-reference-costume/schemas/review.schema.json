@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "enum": [
+            "accept",
+            "revise"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "observation": {
+          "maxLength": 900,
+          "minLength": 4,
+          "title": "Observation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result",
+        "observation"
+      ],
+      "title": "Decision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "reviewer": {
+      "maxLength": 63,
+      "minLength": 1,
+      "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "evidence": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Evidence",
+      "type": "string"
+    },
+    "views": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Views",
+      "type": "array"
+    },
+    "frames": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Frames",
+      "type": "array"
+    },
+    "parts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Decision"
+      },
+      "title": "Parts",
+      "type": "object"
+    },
+    "art": {
+      "$ref": "#/$defs/Decision"
+    },
+    "motion": {
+      "$ref": "#/$defs/Decision"
+    }
+  },
+  "required": [
+    "reviewer",
+    "evidence",
+    "views",
+    "frames",
+    "parts",
+    "art",
+    "motion"
+  ],
+  "title": "Review",
+  "type": "object"
+}

@@ -1,0 +1,1039 @@
+{
+  "$defs": {
+    "Anchor": {
+      "additionalProperties": false,
+      "properties": {
+        "object": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Object",
+          "type": "string"
+        },
+        "bone": {
+          "anyOf": [
+            {
+              "maxLength": 63,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bone"
+        },
+        "vertex": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "title": "Vertex",
+          "type": "integer"
+        },
+        "offset_m": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Offset M",
+          "type": "array"
+        },
+        "tolerance_mm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100000.0,
+          "title": "Tolerance Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "object",
+        "vertex",
+        "offset_m"
+      ],
+      "title": "Anchor",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "object": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Object",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "rotation_xyz_deg": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Rotation Xyz Deg",
+          "type": "array"
+        },
+        "projection": {
+          "enum": [
+            "ortho",
+            "perspective"
+          ],
+          "title": "Projection",
+          "type": "string"
+        },
+        "width_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width M"
+        },
+        "focal_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focal Mm"
+        },
+        "sensor_mm": {
+          "default": 36,
+          "exclusiveMinimum": 0,
+          "maximum": 100000.0,
+          "title": "Sensor Mm",
+          "type": "number"
+        },
+        "shift": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Shift",
+          "type": "array"
+        },
+        "calibration": {
+          "maxLength": 900,
+          "minLength": 4,
+          "title": "Calibration",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object",
+        "position_m",
+        "rotation_xyz_deg",
+        "projection",
+        "calibration"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "Construction": {
+      "additionalProperties": false,
+      "description": "Topology of each physical object after modifiers.",
+      "properties": {
+        "components": {
+          "default": 1,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Components",
+          "type": "integer"
+        },
+        "boundaries": {
+          "maximum": 256,
+          "minimum": 0,
+          "title": "Boundaries",
+          "type": "integer"
+        },
+        "genus": {
+          "default": 0,
+          "maximum": 256,
+          "minimum": 0,
+          "title": "Genus",
+          "type": "integer"
+        },
+        "rationale": {
+          "maxLength": 900,
+          "minLength": 4,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "boundaries",
+        "rationale"
+      ],
+      "title": "Construction",
+      "type": "object"
+    },
+    "Crossing": {
+      "additionalProperties": false,
+      "properties": {
+        "front": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Front",
+          "type": "string"
+        },
+        "back": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Back",
+          "type": "string"
+        },
+        "x": {
+          "exclusiveMaximum": 4096,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "exclusiveMaximum": 4096,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "front",
+        "back",
+        "x",
+        "y"
+      ],
+      "title": "Crossing",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Start",
+          "type": "array"
+        },
+        "handles": {
+          "items": {
+            "items": {
+              "maximum": 100000.0,
+              "minimum": -100000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "title": "Handles",
+          "type": "array"
+        },
+        "treatment": {
+          "enum": [
+            "sewn",
+            "hem",
+            "open",
+            "fold"
+          ],
+          "title": "Treatment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "treatment"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "File": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "File",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "observed",
+            "inferred",
+            "hidden"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 900,
+          "minLength": 4,
+          "title": "Note",
+          "type": "string"
+        },
+        "landmarks": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "maxItems": 128,
+          "title": "Landmarks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "state",
+        "note"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Panel": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "part": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Part",
+          "type": "string"
+        },
+        "grain": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Grain",
+          "type": "array"
+        },
+        "allowance_mm": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Allowance Mm",
+          "type": "number"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 80,
+          "minItems": 3,
+          "title": "Edges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "part",
+        "grain",
+        "allowance_mm",
+        "edges"
+      ],
+      "title": "Panel",
+      "type": "object"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maximum": 254,
+          "minimum": 1,
+          "title": "Label",
+          "type": "integer"
+        },
+        "category": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Category",
+          "type": "string"
+        },
+        "subtype": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Subtype",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "center",
+            "bilateral"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "layer": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Layer",
+          "type": "integer"
+        },
+        "material": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Material",
+          "type": "string"
+        },
+        "finish": {
+          "enum": [
+            "fabric",
+            "leather",
+            "metal",
+            "skin",
+            "gem",
+            "other"
+          ],
+          "title": "Finish",
+          "type": "string"
+        },
+        "repeat_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repeat Mm"
+        },
+        "count": {
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "objects": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+            "type": "string"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Objects",
+          "type": "array"
+        },
+        "binding": {
+          "enum": [
+            "rigid",
+            "soft",
+            "fixed"
+          ],
+          "title": "Binding",
+          "type": "string"
+        },
+        "anchors": {
+          "patternProperties": {
+            "^[^\\x00-\\x1f/\\\\]+$": {
+              "$ref": "#/$defs/Anchor"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 63,
+            "minLength": 1
+          },
+          "title": "Anchors",
+          "type": "object"
+        },
+        "min_gap_mm": {
+          "default": 0.25,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Min Gap Mm",
+          "type": "number"
+        },
+        "max_stretch": {
+          "default": 0.25,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Stretch",
+          "type": "number"
+        },
+        "min_iou": {
+          "default": 0.95,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Iou",
+          "type": "number"
+        },
+        "max_landmark": {
+          "default": 0.01,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Landmark",
+          "type": "number"
+        },
+        "max_dimension": {
+          "default": 0.01,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Dimension",
+          "type": "number"
+        },
+        "max_edge": {
+          "default": 0.02,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Edge",
+          "type": "number"
+        },
+        "uv_required": {
+          "default": true,
+          "title": "Uv Required",
+          "type": "boolean"
+        },
+        "construction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Construction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "intent": {
+          "maxLength": 900,
+          "minLength": 4,
+          "title": "Intent",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "category",
+        "subtype",
+        "side",
+        "layer",
+        "material",
+        "finish",
+        "count",
+        "objects",
+        "binding",
+        "intent"
+      ],
+      "title": "Part",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "object": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Object",
+          "type": "string"
+        },
+        "vertex": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "title": "Vertex",
+          "type": "integer"
+        },
+        "xy": {
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Xy",
+          "type": "array"
+        },
+        "feature": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Feature",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object",
+        "vertex",
+        "xy",
+        "feature"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Seam": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "a": {
+          "$ref": "#/$defs/SeamEnd"
+        },
+        "b": {
+          "$ref": "#/$defs/SeamEnd"
+        },
+        "orientation": {
+          "const": "opposed",
+          "title": "Orientation",
+          "type": "string"
+        },
+        "ease": {
+          "default": 0,
+          "maximum": 0.3,
+          "minimum": 0,
+          "title": "Ease",
+          "type": "number"
+        },
+        "gap_mm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100000.0,
+          "title": "Gap Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "a",
+        "b",
+        "orientation"
+      ],
+      "title": "Seam",
+      "type": "object"
+    },
+    "SeamEnd": {
+      "additionalProperties": false,
+      "properties": {
+        "panel": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Panel",
+          "type": "string"
+        },
+        "edge": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "title": "Edge",
+          "type": "integer"
+        },
+        "object": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+          "title": "Object",
+          "type": "string"
+        },
+        "vertices": {
+          "items": {
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 4096,
+          "minItems": 2,
+          "title": "Vertices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "panel",
+        "edge",
+        "object",
+        "vertices"
+      ],
+      "title": "SeamEnd",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "description": "Point on the image with an independently specified material stack.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "exclusiveMaximum": 4096,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "exclusiveMaximum": 4096,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        },
+        "owner": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Owner",
+          "type": "string"
+        },
+        "absent": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 128,
+          "title": "Absent",
+          "type": "array"
+        },
+        "under": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Under"
+        },
+        "min_relief_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Relief Mm"
+        },
+        "min_thickness_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Thickness Mm"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "owner"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "ShoulderArc": {
+      "additionalProperties": false,
+      "description": "Native-pixel visible top contour. Sample regularly from neck to arm.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "owner": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Owner",
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "exposed",
+            "puff",
+            "angular"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "xy": {
+          "items": {
+            "items": {
+              "exclusiveMaximum": 4096,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 128,
+          "minItems": 5,
+          "title": "Xy",
+          "type": "array"
+        },
+        "band_px": {
+          "maximum": 512,
+          "minimum": 3,
+          "title": "Band Px",
+          "type": "integer"
+        },
+        "tolerance_px": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Tolerance Px",
+          "type": "number"
+        },
+        "bend_tolerance_px": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Bend Tolerance Px",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "owner",
+        "profile",
+        "xy",
+        "band_px",
+        "tolerance_px",
+        "bend_tolerance_px"
+      ],
+      "title": "ShoulderArc",
+      "type": "object"
+    },
+    "View": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "fit",
+            "holdout",
+            "diagnostic"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "frame": {
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        },
+        "image": {
+          "$ref": "#/$defs/File"
+        },
+        "mask": {
+          "$ref": "#/$defs/File"
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        },
+        "observations": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "$ref": "#/$defs/Observation"
+            }
+          },
+          "title": "Observations",
+          "type": "object"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "maxItems": 256,
+          "title": "Sections",
+          "type": "array"
+        },
+        "shoulder_arcs": {
+          "items": {
+            "$ref": "#/$defs/ShoulderArc"
+          },
+          "maxItems": 16,
+          "title": "Shoulder Arcs",
+          "type": "array"
+        },
+        "crossings": {
+          "items": {
+            "$ref": "#/$defs/Crossing"
+          },
+          "maxItems": 512,
+          "title": "Crossings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "frame",
+        "image",
+        "mask",
+        "camera",
+        "observations"
+      ],
+      "title": "View",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "astrally.costume/1",
+      "title": "Version",
+      "type": "string"
+    },
+    "producer": {
+      "maxLength": 63,
+      "minLength": 1,
+      "pattern": "^[^\\x00-\\x1f/\\\\]+$",
+      "title": "Producer",
+      "type": "string"
+    },
+    "provenance": {
+      "maxLength": 900,
+      "minLength": 4,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "midline_x_m": {
+      "default": 0.0,
+      "maximum": 100000.0,
+      "minimum": -100000.0,
+      "title": "Midline X M",
+      "type": "number"
+    },
+    "overall_iou": {
+      "default": 0.97,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Overall Iou",
+      "type": "number"
+    },
+    "parts": {
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "maxItems": 128,
+      "minItems": 2,
+      "title": "Parts",
+      "type": "array"
+    },
+    "poses": {
+      "items": {
+        "maximum": 1000000,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 128,
+      "minItems": 2,
+      "title": "Poses",
+      "type": "array"
+    },
+    "views": {
+      "items": {
+        "$ref": "#/$defs/View"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Views",
+      "type": "array"
+    },
+    "panels": {
+      "items": {
+        "$ref": "#/$defs/Panel"
+      },
+      "maxItems": 256,
+      "title": "Panels",
+      "type": "array"
+    },
+    "seams": {
+      "items": {
+        "$ref": "#/$defs/Seam"
+      },
+      "maxItems": 512,
+      "title": "Seams",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "producer",
+    "provenance",
+    "parts",
+    "poses",
+    "views"
+  ],
+  "title": "Brief",
+  "type": "object"
+}

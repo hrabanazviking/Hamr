@@ -1,0 +1,375 @@
+{
+  "version": "astrally.master/1",
+  "id": "studio-human",
+  "revision": "3.0.0",
+  "provenance": "Julien Kaspar, Blender Studio Human Base Meshes bundle v1.4.1, Body Female - Stylized, archive 811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515. Local StudyRig. Procedural rest-coordinate test suit and eye materials. Revision 3.",
+  "license": "Asset CC0 per collection metadata and accompanying README. Based on Rain, \u00a9 Blender Foundation | cloud.blender.org. Local study rig created here. No Rain rig included.",
+  "source_sha256": "8dca47db69581ffc79c114e1eb46daf2f4f9948d3a609534851e6cd0e7ab01ac",
+  "rig": "StudyRig",
+  "body": [
+    "Anatomy",
+    "Anatomy.eye.L",
+    "Anatomy.eye.R"
+  ],
+  "poses": [
+    1,
+    13,
+    25
+  ],
+  "controls": [
+    {
+      "name": "height",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "z",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        -1
+      ],
+      "upper": [
+        2,
+        2,
+        3
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "origin": 0,
+      "limit": 0.06
+    },
+    {
+      "name": "leg_length",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "z",
+      "operation": "shift",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        0.08
+      ],
+      "upper": [
+        2,
+        2,
+        3
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.72
+      ],
+      "origin": 0,
+      "limit": 0.05
+    },
+    {
+      "name": "torso_length",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "z",
+      "operation": "shift",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        0.82
+      ],
+      "upper": [
+        2,
+        2,
+        2.5
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.35
+      ],
+      "origin": 0,
+      "limit": 0.03
+    },
+    {
+      "name": "neck_length",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "z",
+      "operation": "shift",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        1.236
+      ],
+      "upper": [
+        2,
+        2,
+        2.6
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.1
+      ],
+      "origin": 0,
+      "limit": 0.012
+    },
+    {
+      "name": "shoulder_width",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        0.88
+      ],
+      "upper": [
+        2,
+        2,
+        1.34
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.164
+      ],
+      "origin": 0,
+      "limit": 0.19
+    },
+    {
+      "name": "left_shoulder",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "positive",
+      "lower": [
+        -2,
+        -2,
+        0.88
+      ],
+      "upper": [
+        2,
+        2,
+        1.34
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.164
+      ],
+      "origin": 0,
+      "limit": 0.16
+    },
+    {
+      "name": "jaw_width",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        1.295
+      ],
+      "upper": [
+        2,
+        2,
+        1.449
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "origin": 0,
+      "limit": 0.17
+    },
+    {
+      "name": "eye_spacing",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -0.18,
+        1.391
+      ],
+      "upper": [
+        2,
+        -0.018,
+        1.533
+      ],
+      "feather": [
+        0.05,
+        0.03,
+        0.04
+      ],
+      "origin": 0,
+      "limit": 0.09
+    },
+    {
+      "name": "head_x",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        1.266
+      ],
+      "upper": [
+        2,
+        2,
+        2.25
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.1
+      ],
+      "origin": 0,
+      "limit": 0.08
+    },
+    {
+      "name": "head_y",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "y",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        1.266
+      ],
+      "upper": [
+        2,
+        2,
+        2.25
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.1
+      ],
+      "origin": -0.014,
+      "limit": 0.08
+    },
+    {
+      "name": "head_z",
+      "targets": [
+        "Anatomy",
+        "Anatomy.eye.L",
+        "Anatomy.eye.R"
+      ],
+      "axis": "z",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -2,
+        -2,
+        1.266
+      ],
+      "upper": [
+        2,
+        2,
+        2.25
+      ],
+      "feather": [
+        0.05,
+        0.05,
+        0.1
+      ],
+      "origin": 1.334,
+      "limit": 0.08
+    },
+    {
+      "name": "arm_offset_l",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "shift",
+      "side": "positive",
+      "lower": [
+        0.092,
+        -2,
+        0.418
+      ],
+      "upper": [
+        0.87,
+        2,
+        1.34
+      ],
+      "feather": [
+        0.104,
+        0.05,
+        0.126
+      ],
+      "origin": 0,
+      "limit": 0.024
+    },
+    {
+      "name": "arm_offset_r",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "shift",
+      "side": "negative",
+      "lower": [
+        -0.87,
+        -2,
+        0.418
+      ],
+      "upper": [
+        -0.092,
+        2,
+        1.34
+      ],
+      "feather": [
+        0.104,
+        0.05,
+        0.126
+      ],
+      "origin": 0,
+      "limit": 0.024
+    }
+  ]
+}

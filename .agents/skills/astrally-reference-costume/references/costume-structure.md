@@ -1,0 +1,25 @@
+# Require the construction to survive a neutral material pass
+
+Use this check before surface work when a garment’s identity depends on a gap, hollow tube, layered yoke, a raised collar, or an accessory that crosses another piece.
+
+## Extract the structure
+
+1. Annotate major masses and the skin or negative spaces between them. Identify independently cut sections, exposed shoulder arcs, attached or detached sleeves, neckline return, edging, upper and lower bodice, sash, lacing, ties, layered skirt openings and suspended ornaments only when seen. A generic shirt is not evidence of these features. Treat the far side as unknown unless independently visible.
+2. Establish separate IDs for each change in support, exposed side, depth order, material and required movement. Record the visible outer and inner contour of each opening. Mark a fixed section through both the gap and an adjacent covered area. Reserve a second view or camera angle for an audit where available.
+3. For the opening record the frontmost owner and every layer forbidden along the ray. For an overlap record the exposed piece and the underlying one. Use measured relief or shell minima only with scale evidence, or record them explicitly as inferred modeling constraints. One frontal image cannot measure spacing between parallel layers.
+
+## Build and check
+
+- Use craft.loft with independently shaped rows. Keep varying panel width and asymmetric corner heights. Make an uncapped wrap for a sleeve before adding thickness. Preserve elbow and armhole openings. A connected single sheet generally has one boundary, a hollow unthickened cylinder two. A thickened cylinder retaining the bore is a closed genus-one shell. Check construction on evaluated topology, including modifiers.
+- Set construction per physical object. Each sharp edge, relief and negative space that survives at the target scale must work under a single grey material. Keep microtexture separate. Register sections in each source image with reliable landmarks and stable ID ownership. Do not derive the target from a rendered candidate.
+- Capture fit. Inspect the untextured clay image before the beauty. Read the section entries and the sampled topology. If the shape looks flat, inspect a profile and a section of the actual saved mesh. Redraw misplaced panels before adding trim, stitch details and complex shading. Reject filled negative space even when global silhouette hardly changes.
+- Test articulation with the same metrics. Inspect the back and hidden joins independently. A mannequin, analytic chart or posed fit serves only to test the workflow. Report an unseen join as unverified. Verify the audit receipt and obtain an independent visual assessment.
+
+Topology assumes consistently wound manifold triangle surfaces. The genus value is summed over connected components. Depth is distance along a pixel-centre ray. Thickness is the first to second hit on the same closed object and can be exaggerated at oblique incidence. Use near-normal views and several samples. Ray samples do not prove a whole opening, minimum wall thickness or physical contact everywhere.
+
+## Resolve a raised or pinched shoulder
+
+1. Trace each visible side from the clavicle towards the acromion and deltoid. For a bare shoulder use the observed body ID. For an intentional puff or angular garment use the appropriate visible garment or plate ID. Register only visible arcs, with per-view native-pixel tolerances. Preserve asymmetric poses. Leave a fully obscured joint unscored and note the limitation. Specify the underlying arm and the absence of cloth at separate opening rays where applicable.
+2. Run the same fixed crop in beauty, neutral clay and isolated skin. Compare the skin silhouette, front depth, mesh owner and surface-normal turns along a transverse cut. An abrupt depth or owner change suggests overlapping caps. A stable surface with a visible lighting step warrants checking split normals. A defect confined to cloth calls for checking the cut and binding with the arm stationary. Never conceal a join by moving the camera or adding hair.
+3. For a discontinuous proxy use the editable section rings in `craft.shoulder_bridge`. Match section height, roll and depth independently, maintaining one smooth surface across both shoulders. Keep the armhole, binding and sleeve as distinct physical surfaces. Test the neutral pose, a lifted arm and return. Spread the lower joint weights independently if the underarm stretches. Recheck clipping and clearances where sleeve shapes change. A continuous proxy across the shoulders does not imply a watertight neck or torso.
+4. Run capture and verify again. Inspect each `shoulder_arcs` entry, including missing samples, signed rise and chord-height deviation. The latter estimates change in projected bend at two spans, not 3D curvature. A passed silhouette cannot override physical or visual concerns. Review the actual image in frontal and oblique views and report inferred depth and untested motion ranges.

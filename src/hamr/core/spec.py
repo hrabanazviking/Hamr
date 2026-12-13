@@ -34,8 +34,21 @@ class Spec:
         if not path.exists():
             raise FileNotFoundError(f"Spec file not found: {path}")
 
+        class UniqueKeys(yaml.SafeLoader):
+            def construct_mapping(self, node, deep=False):
+                seen = set()
+                for item, _ in node.value:
+                    if item.tag == "tag:yaml.org,2002:merge":
+                        continue
+                    key = self.construct_object(item, deep=deep)
+                    if key in seen:
+                        line = item.start_mark.line + 1
+                        raise ValueError(f"Duplicate YAML key {key!r} at line {line}")
+                    seen.add(key)
+                return super().construct_mapping(node, deep=deep)
+
         with open(path) as f:
-            data = yaml.safe_load(f)
+            data = yaml.load(f, Loader=UniqueKeys)
 
         return cls.from_dict(data)
 
@@ -52,7 +65,7 @@ class Spec:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        data = self.character.to_dict()
+        data = self.to_dict()
         with open(path, "w") as f:
             yaml.dump(data, f, default_flow_style=False, sort_keys=False)
 
@@ -60,7 +73,12 @@ class Spec:
 
     def to_dict(self) -> dict:
         """Export the spec as a dictionary."""
-        return self.character.to_dict()
+        from hamr.core.portrait_spec import GENERAL, project
+
+        data = self.character.to_dict()
+        if self.character.portrait and self.character.portrait.profile == GENERAL:
+            return project(data)
+        return data
 
     def _validate(self) -> None:
         """Validate the spec against all constraints."""

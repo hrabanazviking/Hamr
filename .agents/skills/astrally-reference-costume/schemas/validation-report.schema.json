@@ -1,0 +1,462 @@
+{
+  "$defs": {
+    "ArcResult": {
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "observed_y": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Observed Y",
+          "type": "array"
+        },
+        "signed_error_px": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Signed Error Px",
+          "type": "array"
+        },
+        "peak_rise_px": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak Rise Px"
+        },
+        "max_error_px": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Error Px"
+        },
+        "bend_error_px": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bend Error Px"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "owner",
+        "profile",
+        "observed_y",
+        "signed_error_px",
+        "peak_rise_px",
+        "max_error_px",
+        "bend_error_px",
+        "passed"
+      ],
+      "title": "ArcResult",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "part": {
+          "title": "Part",
+          "type": "string"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "gate": {
+          "title": "Gate",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "route": {
+          "title": "Route",
+          "type": "string"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "part",
+        "at",
+        "gate",
+        "detail",
+        "route",
+        "action"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "Observed": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "const": "observed",
+          "title": "State",
+          "type": "string"
+        },
+        "size_px": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Size Px",
+          "type": "array"
+        },
+        "dimension": {
+          "title": "Dimension",
+          "type": "number"
+        },
+        "edge": {
+          "title": "Edge",
+          "type": "number"
+        },
+        "iou": {
+          "title": "Iou",
+          "type": "number"
+        },
+        "chamfer_px": {
+          "title": "Chamfer Px",
+          "type": "number"
+        },
+        "centroid_px": {
+          "title": "Centroid Px",
+          "type": "number"
+        },
+        "landmarks": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Landmarks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "state",
+        "size_px",
+        "dimension",
+        "edge",
+        "iou",
+        "chamfer_px",
+        "centroid_px",
+        "landmarks"
+      ],
+      "title": "Observed",
+      "type": "object"
+    },
+    "Order": {
+      "additionalProperties": false,
+      "properties": {
+        "front": {
+          "title": "Front",
+          "type": "string"
+        },
+        "back": {
+          "title": "Back",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "depths_m": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Depths M",
+          "type": "array"
+        }
+      },
+      "required": [
+        "front",
+        "back",
+        "passed",
+        "depths_m"
+      ],
+      "title": "Order",
+      "type": "object"
+    },
+    "Scores": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "fit",
+            "holdout",
+            "diagnostic"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "parts": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Observed"
+              },
+              {
+                "$ref": "#/$defs/Unmeasured"
+              }
+            ]
+          },
+          "title": "Parts",
+          "type": "object"
+        },
+        "ignored": {
+          "title": "Ignored",
+          "type": "integer"
+        },
+        "order": {
+          "items": {
+            "$ref": "#/$defs/Order"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "sections": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SectionResult"
+          },
+          "title": "Sections",
+          "type": "object"
+        },
+        "shoulder_arcs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ArcResult"
+          },
+          "title": "Shoulder Arcs",
+          "type": "object"
+        },
+        "iou": {
+          "title": "Iou",
+          "type": "number"
+        }
+      },
+      "required": [
+        "role",
+        "parts",
+        "ignored",
+        "order",
+        "sections",
+        "iou"
+      ],
+      "title": "Scores",
+      "type": "object"
+    },
+    "SectionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "front": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Front"
+        },
+        "intruders": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Intruders",
+          "type": "array"
+        },
+        "relief_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relief Mm"
+        },
+        "thickness_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Thickness Mm"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "front",
+        "intruders",
+        "relief_mm",
+        "thickness_mm",
+        "passed"
+      ],
+      "title": "SectionResult",
+      "type": "object"
+    },
+    "Unmeasured": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "inferred",
+            "hidden"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "visible_px": {
+          "title": "Visible Px",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "visible_px"
+      ],
+      "title": "Unmeasured",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "astrally.costume-report/1",
+      "default": "astrally.costume-report/1",
+      "title": "Version",
+      "type": "string"
+    },
+    "manifest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest",
+      "type": "string"
+    },
+    "scene": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Scene",
+      "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "fit",
+        "audit"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "technical": {
+      "title": "Technical",
+      "type": "boolean"
+    },
+    "matched": {
+      "title": "Matched",
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "repair",
+        "fit_only",
+        "limited",
+        "awaiting_independent_review"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "limits": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limits",
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "views": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Scores"
+      },
+      "title": "Views",
+      "type": "object"
+    }
+  },
+  "required": [
+    "manifest",
+    "scene",
+    "stage",
+    "technical",
+    "matched",
+    "status",
+    "limits",
+    "issues",
+    "views"
+  ],
+  "title": "Result",
+  "type": "object"
+}

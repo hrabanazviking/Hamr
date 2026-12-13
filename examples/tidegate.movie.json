@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "title": "Tidegate • 潮門",
+  "producer": "hamr-local",
+  "fps": 24,
+  "rate": 48000,
+  "width": 384,
+  "height": 216,
+  "master": "master.wav",
+  "stems": {"melody": "melody.wav", "pulse": "pulse.wav"},
+  "beats": [0, 24000, 48000, 72000],
+  "character": {
+    "spec": "character.yaml",
+    "canon": "Tsubaki is the night ferry keeper. Keep her lilac hair, gold pins, amber eyes, plum scarf and gold-trimmed crimson tunic consistent."
+  },
+  "budget": {"max_attempts_per_shot": 3, "max_total_frames": 120, "external_cents": 0},
+  "shots": [
+    {
+      "id": "welcome", "start": 0, "end": 12,
+      "direction": "She lowers her chin in recognition. Let the blink finish before the cut.",
+      "source": {"type": "hamr", "camera": "push", "action": "nod"},
+      "recipe": {
+        "version": 1, "name": "atmospheric_space", "variant": "detail", "face": true,
+        "subject": "Tsubaki under the paper lanterns",
+        "composition": "Keep her eyes above center with space at the left edge for the ferry light.",
+        "camera_start": "her shoulders and the nearest lantern",
+        "camera_end": "a close view of the lifted gaze",
+        "lighting": "Use the nearest lantern to motivate a warm rim along the hair.",
+        "palette": "indigo shadows and coral highlights", "exposure_ev": -0.25,
+        "sound": "Answer the first bell with a nod.", "sound_frame": 0
+      }
+    },
+    {
+      "id": "lake", "start": 12, "end": 24,
+      "direction": "Cut away to the empty bank. Follow a gust across the water.",
+      "source": {"type": "native", "camera": "drift", "seed": 7, "wind": 1.15, "fov": 38},
+      "recipe": {
+        "version": 1, "name": "reflective_environment",
+        "subject": "a breeze skimming the ferry crossing",
+        "composition": "Frame the far bank between the nearest reeds.",
+        "camera_start": "reeds at the waterline", "camera_end": "the channel between the banks",
+        "surface": "a dark stretch of the lake below the landing",
+        "lighting": "Keep the sky brighter than its reflection.", "palette": "cool jade and amber",
+        "sound": "A gust rustles the reeds at the second bell."
+      }
+    },
+    {
+      "id": "reveal", "start": 24, "end": 48,
+      "direction": "Ease back continuously as Tsubaki lifts her hand toward the ferry.",
+      "source": {"type": "hamr", "camera": "pullback", "action": "wave"},
+      "recipe": {
+        "version": 1, "name": "continuous_scale_reveal", "reveal_frame": 12,
+        "subject": "a signal reflected in the ferry keeper's eye",
+        "composition": "Place her full figure between the lights. Keep the pier diagonal legible.",
+        "surface": "the curved wet cornea of her left eye",
+        "camera_start": "a grain of lantern light in the iris",
+        "camera_end": "the keeper signaling beside the wide channel",
+        "lighting": "Maintain the rim light from the first shot.", "palette": "coral and indigo",
+        "sound": "Open the sound of the water at the fourth bell.", "sound_frame": 12,
+        "subtitle": "渡し舟が来た。"
+      }
+    }
+  ]
+}

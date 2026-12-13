@@ -1,0 +1,520 @@
+{
+  "version": "astrally.costume/1",
+  "producer": "Astra",
+  "provenance": "Original analytic regression chart, poses drawn from dimensions",
+  "poses": [
+    1,
+    5,
+    9
+  ],
+  "views": [
+    {
+      "id": "fit",
+      "frame": 1,
+      "role": "fit",
+      "image": {
+        "path": "fit-ref.png",
+        "sha256": "a6590c28a996fa1eb6c2e11eda12683cbe4a479a127df8cdf4d7274a2cba1447"
+      },
+      "mask": {
+        "path": "fit-labels.png",
+        "sha256": "d96b0a1aecd7e731181bfbebadb72f6e6d9b3f07491f246504a8c9be2e41b7b5"
+      },
+      "camera": {
+        "object": "Front",
+        "projection": "ortho",
+        "position_m": [
+          0,
+          -2,
+          0
+        ],
+        "rotation_xyz_deg": [
+          90,
+          0,
+          0
+        ],
+        "width_m": 0.96,
+        "calibration": "Chart plane 5 mm per pixel, +xmax is wearer left"
+      },
+      "observations": {
+        "torso": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "proxy",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                40.0,
+                175.0
+              ]
+            }
+          ]
+        },
+        "waistcoat": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "west",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                44.0,
+                156.0
+              ]
+            },
+            {
+              "object": "east",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                96.04,
+                156.0
+              ]
+            }
+          ]
+        },
+        "flap": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "tab",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                104.0,
+                84.0
+              ]
+            }
+          ]
+        },
+        "buttons": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "upper",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                118.0,
+                65.0
+              ]
+            },
+            {
+              "object": "lower",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                118.0,
+                80.0
+              ]
+            }
+          ]
+        }
+      },
+      "crossings": [
+        {
+          "front": "buttons",
+          "back": "flap",
+          "x": 122,
+          "y": 61
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "frame": 9,
+      "role": "holdout",
+      "image": {
+        "path": "holdout-ref.png",
+        "sha256": "5191438a1bb4fcaf50186fb038e7a5a6227cecc821b54bd8aa8c9f6bcf85a479"
+      },
+      "mask": {
+        "path": "holdout-labels.png",
+        "sha256": "157cf7292af57e1036b55134a89b76235025d450eee18fad0332fa23d57e1e6c"
+      },
+      "camera": {
+        "object": "Front",
+        "projection": "ortho",
+        "position_m": [
+          0,
+          -2,
+          0
+        ],
+        "rotation_xyz_deg": [
+          90,
+          0,
+          0
+        ],
+        "width_m": 0.96,
+        "calibration": "Chart plane 5 mm per pixel, +xmax is wearer left"
+      },
+      "observations": {
+        "torso": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "proxy",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                50.0,
+                175.0
+              ]
+            }
+          ]
+        },
+        "waistcoat": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "west",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                54.0,
+                156.0
+              ]
+            },
+            {
+              "object": "east",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                106.04,
+                156.0
+              ]
+            }
+          ]
+        },
+        "flap": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "tab",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                114.0,
+                84.0
+              ]
+            }
+          ]
+        },
+        "buttons": {
+          "state": "observed",
+          "note": "Chart surface visible in front elevation",
+          "landmarks": [
+            {
+              "object": "upper",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                128.0,
+                65.0
+              ]
+            },
+            {
+              "object": "lower",
+              "vertex": 0,
+              "feature": "lower corner",
+              "xy": [
+                128.0,
+                80.0
+              ]
+            }
+          ]
+        }
+      },
+      "crossings": [
+        {
+          "front": "buttons",
+          "back": "flap",
+          "x": 132,
+          "y": 61
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "torso",
+      "category": "body",
+      "subtype": "proxy",
+      "finish": "skin",
+      "layer": 0,
+      "side": "center",
+      "label": 20,
+      "count": 1,
+      "objects": [
+        "proxy"
+      ],
+      "material": "torso.finish",
+      "intent": "Retain the specified proxy and construction boundaries",
+      "binding": "soft",
+      "repeat_mm": 20,
+      "min_iou": 0.84,
+      "max_edge": 0.06,
+      "max_dimension": 0.08,
+      "max_landmark": 0.015,
+      "anchors": {
+        "proxy": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            -0.28,
+            -0.02,
+            -0.395
+          ]
+        }
+      }
+    },
+    {
+      "id": "waistcoat",
+      "category": "garment",
+      "subtype": "panel",
+      "finish": "fabric",
+      "layer": 1,
+      "side": "bilateral",
+      "label": 40,
+      "count": 2,
+      "objects": [
+        "west",
+        "east"
+      ],
+      "material": "waistcoat.finish",
+      "intent": "Retain the specified panel and construction boundaries",
+      "binding": "soft",
+      "repeat_mm": 20,
+      "min_iou": 0.84,
+      "max_edge": 0.06,
+      "max_dimension": 0.08,
+      "max_landmark": 0.015,
+      "anchors": {
+        "west": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            -0.26,
+            -0.052,
+            -0.3
+          ]
+        },
+        "east": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            0.0002,
+            -0.052,
+            -0.3
+          ]
+        }
+      }
+    },
+    {
+      "id": "flap",
+      "category": "plate",
+      "subtype": "trim",
+      "finish": "leather",
+      "layer": 2,
+      "side": "left",
+      "label": 60,
+      "count": 1,
+      "objects": [
+        "tab"
+      ],
+      "material": "flap.finish",
+      "intent": "Retain the specified trim and construction boundaries",
+      "binding": "rigid",
+      "repeat_mm": 20,
+      "min_iou": 0.84,
+      "max_edge": 0.06,
+      "max_dimension": 0.08,
+      "max_landmark": 0.015,
+      "anchors": {
+        "tab": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            0.04,
+            -0.079,
+            0.06
+          ]
+        }
+      }
+    },
+    {
+      "id": "buttons",
+      "category": "ornament",
+      "subtype": "stud",
+      "finish": "metal",
+      "layer": 3,
+      "side": "left",
+      "label": 80,
+      "count": 2,
+      "objects": [
+        "upper",
+        "lower"
+      ],
+      "material": "buttons.finish",
+      "intent": "Retain the specified stud and construction boundaries",
+      "binding": "rigid",
+      "repeat_mm": 20,
+      "min_iou": 0.84,
+      "max_edge": 0.06,
+      "max_dimension": 0.08,
+      "max_landmark": 0.015,
+      "anchors": {
+        "upper": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            0.11,
+            -0.106,
+            0.155
+          ]
+        },
+        "lower": {
+          "object": "Carrier",
+          "vertex": 0,
+          "offset_m": [
+            0.11,
+            -0.106,
+            0.08
+          ]
+        }
+      }
+    }
+  ],
+  "overall_iou": 0.974,
+  "panels": [
+    {
+      "id": "west",
+      "part": "waistcoat",
+      "grain": [
+        0,
+        1
+      ],
+      "allowance_mm": 8,
+      "edges": [
+        {
+          "start": [
+            0,
+            0
+          ],
+          "treatment": "hem",
+          "handles": [
+            [
+              129.9,
+              -5
+            ]
+          ]
+        },
+        {
+          "start": [
+            259.8,
+            0
+          ],
+          "treatment": "sewn",
+          "handles": []
+        },
+        {
+          "start": [
+            259.8,
+            600
+          ],
+          "treatment": "hem",
+          "handles": []
+        },
+        {
+          "start": [
+            0,
+            600
+          ],
+          "treatment": "hem",
+          "handles": []
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "part": "waistcoat",
+      "grain": [
+        0,
+        1
+      ],
+      "allowance_mm": 8,
+      "edges": [
+        {
+          "start": [
+            0,
+            0
+          ],
+          "treatment": "hem",
+          "handles": [
+            [
+              129.9,
+              -5
+            ]
+          ]
+        },
+        {
+          "start": [
+            259.8,
+            0
+          ],
+          "treatment": "hem",
+          "handles": []
+        },
+        {
+          "start": [
+            259.8,
+            600
+          ],
+          "treatment": "hem",
+          "handles": []
+        },
+        {
+          "start": [
+            0,
+            600
+          ],
+          "treatment": "sewn",
+          "handles": []
+        }
+      ]
+    }
+  ],
+  "seams": [
+    {
+      "id": "front_join",
+      "a": {
+        "panel": "west",
+        "edge": 1,
+        "object": "west",
+        "vertices": [
+          1,
+          2
+        ]
+      },
+      "b": {
+        "panel": "east",
+        "edge": 3,
+        "object": "east",
+        "vertices": [
+          3,
+          0
+        ]
+      },
+      "orientation": "opposed",
+      "gap_mm": 1
+    }
+  ]
+}

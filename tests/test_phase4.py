@@ -135,7 +135,7 @@ class TestCLI:
     def test_cli_version(self, capsys):
         from hamr.cli import cmd_version
         import argparse
-        args = argparse.Namespace()
+        args = argparse.Namespace(invoked_as="hamr")
         result = cmd_version(args)
         assert result == 0
         captured = capsys.readouterr()

@@ -1,4 +1,4 @@
-"""Tsubaki. Coordinates are percentages of standing height, facing Blender -Y."""
+"""Shared portrait surfaces. Coordinates are percentages of height, facing Blender -Y."""
 
 from __future__ import annotations
 
@@ -54,6 +54,11 @@ class Surface:
         self.quads = []
         self.colors = []
         self.guides = []
+        self.lock_layouts = None
+        self.rose = False
+        self.fans = False
+        self.features = None
+        self.woven = False
         self.materials = []
         self.groups = defaultdict(list)
         self.morphs = defaultdict(list)
@@ -68,6 +73,8 @@ class Surface:
         section = slice(start, self.count)
         self.points.extend(xyz.reshape(-1, rows * cols, 3))
         if comb is not None:
+            if self.lock_layouts is not None:
+                self.lock_layouts.append((start, sum(q.size for q in self.quads), xyz, wrap))
             flow = normalize(np.gradient(xyz, axis=-3))
             self.guides.append((section, comb.reshape(-1, 3), flow.reshape(-1, 3)))
         self.colors.append(np.broadcast_to(tint, xyz.shape).reshape(-1, 3))
@@ -137,6 +144,15 @@ class Surface:
         mesh.update(calc_edges=True)
         for name, indices in self.groups.items():
             obj.vertex_groups.new(name=name).add(indices, 1.0, "REPLACE")
+        if self.features and self.features["proportions"].get("neck_follow"):
+            from hamr.scripts.portrait_features import weight_neck
+
+            weight_neck(
+                obj,
+                self.groups["neck"],
+                xyz[:, 2] / unit,
+                self.features["proportions"]["neck_follow"],
+            )
         obj.shape_key_add(name="Basis")
         for name, changes in self.morphs.items():
             key = obj.shape_key_add(name=name, from_mix=False)
@@ -239,6 +255,11 @@ def costume(m):
     y = 0.3 - np.array([3, 2.3, 2.1, 2.12, 2.8])[:, None] * np.cos(a)
     shade = np.array([0, 0, 0, 1, 1])[:, None, None]
     m.grid("Skin", x, y, z, bone="neck", wrap=True, tint=1 - shade * [0.135, 0.33, 0.3])
+    if m.features:
+        from hamr.scripts.portrait_features import clothes
+
+        clothes(m, m.features["outfit"] == "high-collar")
+        return
     m.loft(
         "Outfit",
         [
@@ -356,7 +377,16 @@ def face(m):
     a = np.r_[np.arange(-18, 18) * pi / 36, np.arange(14) * pi / 14 + pi / 2]
     x = w * np.sin(a)
     y = np.where(np.cos(a) > 0, face_y(x, z), 0.5 * (front + back - (back - front) * np.cos(a)))
-    tint = np.where((np.cos(a) > 0)[:, None], makeup(x, z, m.eye_size), 1.0)
+    tint = makeup(x, z, m.eye_size)
+    if m.features:
+        from hamr.scripts.portrait_features import cosmetics
+
+        tint = cosmetics(m, x, z)
+    elif m.rose:
+        from hamr.scripts.lid_art import rouge
+
+        tint = rouge(x, z, m.eye_size, tint)
+    tint = np.where((np.cos(a) > 0)[:, None], tint, 1.0)
     m.grid("Skin", x, y, z, wrap=True, tint=tint)
     if m.groom:
         m.groom.skin = m.points[-1].reshape(*x.shape, 3)
@@ -371,13 +401,28 @@ def face(m):
             ],
             sides=14,
         )
+        first, start = len(m.points), m.count
         eye(m, s, side)
+        if m.features and m.features.get("eye_fit", {}).get(side, {}).get("travel"):
+            from hamr.scripts.portrait_layers import expression_keys
+
+            expression_keys(m, s, side, first, start)
+    if m.rose:
+        # A short tapered pearl stroke across the high point of the nose.
+        u = np.linspace(-0.99, 0.99, 9)
+        x = -0.036 + 0.072 * u
+        z = 90.028 + np.linspace(-1, 1, 5)[:, None] * 0.123 * (1 - abs(u) ** 1.45)
+        m.grid("Glint", x, face_y(x, z) - 0.035, z)
     mouth(m)
 
 
 def eyelashes(m, side, s, t, lid, *, lower=False):
     """Grow small fans from the actual open and closed liner surfaces."""
 
+    if m.fans or m.features:
+        from hamr.scripts.lid_art import fans
+
+        return fans(m, side, s, t, lid, lower=lower)
     opened, closed = lid
     centers = (
         (0.14, 0.32, 0.46, 0.55, 0.71, 0.83, 0.91)
@@ -426,47 +471,20 @@ def eyelashes(m, side, s, t, lid, *, lower=False):
     )
 
 
-def eye(m, s, side):
-    width = 1.36 * m.eye_size
-
-    def patch(mat, t, z, offset, tint=1.0, lid=False):
-        x = s * (2.11 + width * t)
-        # A shallow corneal dome common to all iris, sclera and reflection layers.
-        bulge = 0.088 * np.maximum(0, 1 - t * t - ((z - 92.05) / 0.57) ** 2)
-        y = face_y(x, z) - offset - bulge
-        section = m.grid(mat, x, y, z, bone=side + "Eye", reverse=s < 0, tint=tint)
-        closed = 91.77 + 0.17 * t**2
-        if lid:
-            # Meet at a shared seam even where the inner liner is hair-thin.
-            nz = closed + (-0.53 if mat == "Brow" else 0.53) * (z - z[0])
-        else:
-            nz = closed + (z - 92.38) * 0.02
-        target = np.stack(
-            np.broadcast_arrays(x, face_y(x, nz) - (0.136 if lid else -0.027), nz), axis=-1
-        )
-        m.morphs["blink" + side.title()].append((section, target))
-        if lid:
-            if m.groom:
-                m.groom.lid_starts.setdefault((side, mat), section.start + len(t))
-            return np.stack(np.broadcast_arrays(x, y, z), axis=-1), target
-
-    t = np.linspace(-0.999, 0.999, 33)
-    v = np.linspace(0, 1, 9)[:, None]
-    h = np.maximum(0, 1 - t * t) ** 0.78
-    upper = 92 + 0.086 * t + 0.424 * h
-    lower = 92 + 0.086 * t - (0.312 + 0.074 * t) * h
-    patch(
-        "Ivory", t, lower + v * (upper - lower), 0.033, 1 - v[..., None] ** 3 * [0.51, 0.53, 0.38]
-    )
+def basic_iris(m, s, t, upper, lower, patch):
     # Radial fibres, dark limbus, a luminous amber crescent and a cast lid shadow.
     u = np.linspace(-0.999, 0.999, 53)
     center = -0.055
-    t_iris = 0.477 * u + center
+    iris_gain = m.features["proportions"]["iris_scale"] if m.features else 1
+    t_iris = 0.477 * iris_gain * u + center
     arc = np.sqrt(1 - u**2)
-    top = np.minimum(92.086 + 0.608 * arc, np.interp(t_iris, t, upper))
-    bottom = np.maximum(92.086 - 0.608 * arc, np.interp(t_iris, t, lower))
+    top = np.minimum(92.086 + 0.608 * iris_gain * arc, np.interp(t_iris, t, upper))
+    bottom = np.maximum(92.086 - 0.608 * iris_gain * arc, np.interp(t_iris, t, lower))
+    if m.features:
+        # Clip the iris to the tilted lid opening, including its lateral tips.
+        bottom = np.minimum(bottom, top)
     z = bottom + np.linspace(0, 1, 21)[:, None] * (top - bottom)
-    vertical = (z - 92.086) / 0.608
+    vertical = (z - 92.086) / (0.608 * iris_gain)
     rad = np.hypot(u, vertical)
     angle = np.arctan2(vertical, u)
     fibres = (
@@ -486,6 +504,24 @@ def eye(m, s, side):
 
     def dot(mat, cx, cz, w, h, d, n=9):
         q = np.linspace(-0.999, 0.999, n)
+        if m.features:
+            tx = center + (cx - center + q * w) * iris_gain
+            zz = (
+                92.086
+                + (
+                    cz
+                    - 92.086
+                    + np.linspace(-1, 1, 7 if w > 0.1 else 3)[:, None] * h * np.sqrt(1 - q * q)
+                )
+                * iris_gain
+            )
+            patch(
+                "Pupil" if mat == "Lashes" else mat,
+                tx,
+                np.clip(zz, np.interp(tx, t, lower), np.interp(tx, t, upper)),
+                d,
+            )
+            return
         patch(
             mat,
             cx + q * w,
@@ -501,9 +537,92 @@ def eye(m, s, side):
     for a, r in [(-0.25, 0.018), (-0.134, 0.024), (0.058, 0.014), (0.206, 0.025)]:
         dot("Honey", center + s * a, 91.79 + 1.93 * a * a, r, r * 1.4, 0.111, n=6)
 
+
+def eye(m, s, side, *, stage=None):
+    width = 1.36 * m.eye_size
+    fit = None
+    if m.features:
+        from hamr.scripts.portrait_features import aperture
+
+        fit, width, tilt = aperture(m, side)
+
+    brush = fit and fit.get("brush")
+
+    def patch(mat, t, z, offset, tint=1.0, lid=False):
+        x = s * ((m.plan[0] if m.features else 2.11) + width * t)
+        # A shallow corneal dome common to all iris, sclera and reflection layers.
+        bulge = 0.088 * np.maximum(0, 1 - t * t - ((z - 92.05) / 0.57) ** 2)
+        y = face_y(x, z) - offset - bulge
+        section = m.grid(mat, x, y, z, bone=side + "Eye", reverse=s < 0, tint=tint)
+        if mat.startswith(("pigment.", "light.")):
+            m.groups[mat].extend(range(section.start, section.stop))
+        closed = 91.77 + 0.17 * t**2
+        if m.features:
+            closed += tilt * t
+            if fit:
+                from hamr.scripts.portrait_features import lift
+
+                closed += lift(fit, t)
+        if lid:
+            # Meet at a shared seam even where the inner liner is hair-thin.
+            nz = closed + (-0.53 if mat == "Brow" else 0.53) * (z - z[0])
+        else:
+            nz = closed + (z - 92.38) * 0.02
+        target = np.stack(
+            np.broadcast_arrays(x, face_y(x, nz) - (0.136 if lid else -0.027), nz), axis=-1
+        )
+        m.morphs["blink" + side.title()].append((section, target))
+        if lid:
+            if m.groom:
+                m.groom.lid_starts.setdefault((side, mat), section.start + len(t))
+            return np.stack(np.broadcast_arrays(x, y, z), axis=-1), target
+
+    t = np.linspace(-0.999, 0.999, 33)
+    v = np.linspace(0, 1, 9)[:, None]
+    h = np.maximum(0, 1 - t * t) ** 0.78
+    upper = 92 + 0.086 * t + 0.424 * h
+    lower = 92 + 0.086 * t - (0.312 + 0.074 * t) * h
+    if m.features:
+        from hamr.scripts.portrait_features import lids
+
+        upper, lower = lids(m, t, side)
+        if stage == "inbetween":
+            from hamr.scripts.portrait_features import lift
+
+            seam = 91.77 + 0.17 * t**2 + tilt * t + lift(fit, t)
+            upper, lower = 0.5 * (upper + seam), 0.5 * (lower + seam)
+        elif stage in ("soft", "alert"):
+            delta = fit["travel"] * (1 if stage == "alert" else -1)
+            # Keep a positive aperture even at minimum lid gains and maximum travel.
+            delta = np.maximum(delta, -0.8 * (upper - lower) / np.maximum(1.11 * h, 1e-8))
+            upper = upper + delta * (0.58 + 0.42 * h)
+            lower = lower + delta * (0.58 - 0.69 * h)
+    patch(
+        "Ivory", t, lower + v * (upper - lower), 0.033, 1 - v[..., None] ** 3 * [0.51, 0.53, 0.38]
+    )
+    if fit:
+        from hamr.scripts.portrait_iris import iris as fitted_iris
+
+        fitted_iris(patch, t, upper, lower, s, m.features["proportions"]["iris_scale"], fit)
+    else:
+        basic_iris(m, s, t, upper, lower, patch)
+
     v = np.linspace(0, 1, 3)[:, None]
     lash_edge = upper - 0.051 * h
     liner_width = 0.009 + 0.138 * h + 0.17 * ((t + 1) / 2) ** 1.6
+    if m.fans:
+        liner_width = 0.007 + 0.123 * h + 0.236 * ((t + 1) / 2) ** 1.82
+    if m.features:
+        liner_width *= m.features["makeup"]["liner"]
+        if fit:
+            liner_width *= fit["liner"] * (0.72 + 0.32 * np.sin((t + 1) * 1.21))
+    if brush:
+        liner_width = (
+            np.interp(t, np.linspace(-1, 1, len(brush)), brush)
+            * fit["liner"]
+            * m.features["makeup"]["liner"]
+        )
+        lash_edge = upper - 0.029 * h
     liner = patch(
         "Lashes",
         t,
@@ -516,27 +635,44 @@ def eye(m, s, side):
     )
     if m.groom:
         m.groom.lids[side] = (s, t, liner, lash_line)
-    if not m.groom or m.groom.options["preset"] == "anime":
-        eyelashes(m, side, s, t, liner)
-        eyelashes(m, side, s, t, lash_line, lower=True)
+    if m.features or m.fans or not m.groom or m.groom.options["preset"] == "anime":
+        if brush:
+            from hamr.scripts.portrait_layers import brush_fans
+
+            brush_fans(m, side, s, t, liner, fit)
+        else:
+            eyelashes(m, side, s, t, liner)
+            eyelashes(m, side, s, t, lash_line, lower=True)
 
     v = np.array([[0.0], [1.0]])
     # Follow the lid with a tapered rose crease and broken champagne highlight.
-    fold = upper + 0.116 + 0.265 * h
-    patch("Rouge", t, fold + v * 0.047 * h, 0.064, tint=[1.07, 1.32, 1.23])
-    b = np.linspace(0, 1, 18)
-    q = -0.79 + 1.06 * b
-    patch("Pearl", q, np.interp(q, t, fold) - 0.092 + v * 0.051 * np.sin(b * pi), 0.071)
-    b = np.linspace(0, 1, 17)
-    q = -0.81 + b * 1.09
-    patch("Pearl", q, np.interp(q, t, lower) - 0.09 + v * 0.05 * np.sin(b * pi), 0.059)
+    if brush:
+        from hamr.scripts.portrait_layers import folded_line
+
+        folded_line(patch, t, upper, lower)
+    elif m.rose:
+        from hamr.scripts.lid_art import crease
+
+        crease(t, upper, lower, patch)
+    else:
+        fold = upper + 0.116 + 0.265 * h
+        patch("Rouge", t, fold + v * 0.047 * h, 0.064, tint=[1.07, 1.32, 1.23])
+        b = np.linspace(0, 1, 18)
+        q = -0.79 + 1.06 * b
+        patch("Pearl", q, np.interp(q, t, fold) - 0.092 + v * 0.051 * np.sin(b * pi), 0.071)
+        b = np.linspace(0, 1, 17)
+        q = -0.81 + b * 1.09
+        patch("Pearl", q, np.interp(q, t, lower) - 0.09 + v * 0.05 * np.sin(b * pi), 0.059)
 
     # Share the liner's last edge in both poses, then sweep up to a fine point.
     b = np.linspace(0, 1, 11)
     patch(
         "Lashes",
-        t[-1] + 0.361 * b,
-        lash_edge[-1] + 0.285 * b + 0.065 * b**2 + v * liner_width[-1] * (1 - 0.999 * b) ** 1.5,
+        t[-1] + (0.18 if brush else 0.361) * b,
+        lash_edge[-1]
+        + (0.16 if brush else 0.285) * b
+        + 0.065 * b**2
+        + v * liner_width[-1] * (1 - 0.999 * b) ** (1.12 if brush else 1.5),
         0.147 + 0.23 * b,
         lid=True,
     )
@@ -552,7 +688,7 @@ def eye(m, s, side):
             ]
         ],
         depth=0.48,
-        tint=np.linspace(2.38, 0.94, 14)[:, None, None],
+        tint=np.linspace(3.15 if m.rose else 2.38, 1.25 if m.rose else 0.94, 14)[:, None, None],
     )
 
     if m.groom:
@@ -650,18 +786,42 @@ def hair(m, colors, *, waves=None, highlight=0.6):
         m.groom.cap = m.points[-1].reshape(len(phi), len(theta), 3)
     rng = np.random.default_rng(321)
 
+    layered = m.lock_layouts is not None
+    if layered:
+        from hamr.scripts.flow import section_grid
+
     def sweep(
-        path, normal=(0, -1, 0), depth=0.38, n=19, sides=10, wisps=(1,), value=1.0, sheen=0.53
+        path,
+        normal=(0, -1, 0),
+        depth=0.38,
+        n=19,
+        sides=10,
+        wisps=(1,),
+        value=1.0,
+        sheen=0.53,
+        lock=None,
     ):
         guide = spline(path, n)
         axis = guide[:, :3]
-        xyz = tube(axis, np.maximum(0.003, guide[:, 3]), normal, depth, sides)
+        if layered and path[0][2] > 97 and path[1][1] < -1:
+            # Roll from the crown to the face without a flip at a vertical parting.
+            normal = normalize((axis - (0.0, 0.52, 92.8)) * (0.54, 1.0, 0.86))
+            normal[:, 2] = np.maximum(0, normal[:, 2])
+            normal[:, 1] = np.minimum(-0.23, normal[:, 1])
+        if m.features:
+            from hamr.scripts.portrait_hair import ribbon
+
+            xyz = ribbon(axis, guide[:, 3], lock, sides)
+        else:
+            xyz = tube(axis, np.maximum(0.003, guide[:, 3]), normal, depth, sides)
         a = np.arange(sides) * 2 * pi / sides
         t = np.linspace(0, 1, n)[:, None]
         dye = (
             mid + (roots - mid) * np.maximum(1 - 2 * t, 0) + (tips - mid) * np.maximum(2 * t - 1, 0)
         )
         phase = rng.uniform(0, 2 * pi)
+        if layered:
+            xyz = section_grid(axis, xyz, phase)
         # The reflection arcs across neighbouring bangs at a common height.
         # Long falls and the ponytail catch light farther down their own length.
         ripple = 0.025 * np.sin(5 * a + phase) + 0.021 * np.cos(2 * a)
@@ -670,10 +830,18 @@ def hair(m, colors, *, waves=None, highlight=0.6):
         else:
             along = t - 0.34 + 0.042 * np.sin(a + phase)
         offset = along + ripple
+        contrast = m.features["cut"].get("stroke_contrast", 1) if m.features else 1
+        if m.features:
+            offset -= lock.crest + 0.016 * lock.ridge * np.sin(2 * a + 3 * t)
         reflection = np.exp(-((offset / 0.064) ** 2))
         grooves = 0.079 * np.cos(5 * a + phase) + 0.058 * np.sin(3 * a + t * 3)
-        shade = 0.23 + 0.45 * np.maximum(0, np.cos(a)) ** 0.8 + grooves
+        shade = 0.23 + 0.45 * np.maximum(0, np.cos(a)) ** 0.8 + contrast * grooves
         shade += 0.062 * np.sin(7 * t + phase) - 0.14 * np.exp(-12 * t)
+        if m.features:
+            # Soften the small self-shadow bands on overlapping painted locks.
+            shade = 0.72 * shade + 0.29
+            if lock.ridge:
+                shade += lock.ridge * 0.073 * np.sin(a + 0.87 * t)
         # Keep a coloured version of the glint in Paint for portable viewers.
         glint = highlight * sheen * reflection
         tint = dye[:, None] * np.clip(value * shade[..., None], 0.1, 1)
@@ -684,7 +852,9 @@ def hair(m, colors, *, waves=None, highlight=0.6):
             np.broadcast_arrays(19 * width * np.sin(a), 8 * width * np.cos(a), distance),
             axis=-1,
         )
-        m.grid("Hair", *np.moveaxis(xyz, -1, 0), wrap=True, tint=tint, comb=coords)
+        section = m.grid("Hair", *np.moveaxis(xyz, -1, 0), wrap=True, tint=tint, comb=coords)
+        if m.features and m.features["cut"].get("lock_fit", {}).get(lock.name, {}).get("path"):
+            m.groups["Lock." + lock.name].extend(range(section.start, section.stop))
 
         if m.groom:
             m.groom.locks.append((xyz, width))
@@ -717,23 +887,37 @@ def hair(m, colors, *, waves=None, highlight=0.6):
 
         for lock in waves:
             long_path = len(lock.path) >= 7
+            rows, sides = (20, 8) if long_path else (12, 6)
+            if layered:
+                broad = max(p[3] for p in lock.path) > 0.043
+                rows, sides = (24, 10) if broad else (16, 7) if long_path else (12, 6)
+                if not m.groom:
+                    rows, sides = (19, 8) if broad else (15, 6) if long_path else (11, 5)
+                if lock.name.startswith("Part •"):
+                    rows, sides = (17, 8) if broad else (11, 5)
             sweep(
                 portrait_path(lock),
+                lock=lock,
+                normal=(0, 0, 1) if lock.name.startswith("Part •") else (0, -1, 0),
                 depth=lock.depth,
                 value=lock.value,
                 sheen=lock.sheen,
-                n=20 if long_path else 12,
-                sides=8 if long_path else 6,
+                n=rows,
+                sides=sides,
                 wisps=(),
             )
+    if m.features:
+        return
     for s in (-1, 1):
         # Broad side panels roll behind the ears, narrowing at the tie.
         for i in range(4):
             a = 0.27 * i
+            # The second right roll would otherwise barely pierce the fitted cap.
+            inset = 0.32 if m.woven and s > 0 and i == 1 else 0.0
             sweep(
                 [
                     (-1.14, -1 + i * 0.73, 98.59 - 0.1 * i, 0.07),
-                    (s * (3.21 - a), -1 + i * 1.26, 98.38 - 0.24 * i, 0.78),
+                    (s * (3.21 - a), -1 + i * 1.26, 98.38 - 0.24 * i - inset, 0.78),
                     (s * (4.82 - 0.66 * a), 0.23 + 1.35 * i, 95.91 - 0.42 * i, 1.37),
                     (s * (5.06 - 1.35 * a), 1.28 + 1.29 * i, 92.23 - 0.43 * i, 1.2),
                     (s * (4.2 - i * 0.67), 2.95 + 0.84 * i, 89.03, 1.11),
@@ -847,6 +1031,10 @@ def hair(m, colors, *, waves=None, highlight=0.6):
                 n=24,
                 sides=10,
             )
+    # Let the layered ponytail bow away from the collar and lower back.
+    back = (
+        (6.48, 10.25, 13.8, 14.6, 17, 19, 17, 15) if layered else (6, 8, 11.5, 9.6, 13, 14, 11, 9)
+    )
     for i in range(7):
         a = 2 * pi * i / 7
         s = np.cos(a)
@@ -854,14 +1042,14 @@ def hair(m, colors, *, waves=None, highlight=0.6):
         sweep(
             [
                 (0, 5.16, 88, 0.4),
-                (s * 1.1, 6 + y, 85, 1.1),
-                (s * 2.6, 8 + 2 * y, 77, 1.89),
-                (s * 3.88 - 1.05, 11.5 + 3.39 * y, 68, 1.87),
-                (s * 4.52 - 1.4, 9.6 + 4.49 * y, 60 + s * 2, 1.54),
-                (s * 5.4 + 1.23, 13 + 4 * y, 52 + s * 3, 1.02),
-                (s * 5.4 + 2.44 * y, 14 + 4 * y, 45 + i * 0.85, 0.61),
-                (s * 3.66 + 1, 11 + 3 * y, 43 + i * 0.75, 0.24),
-                (s * 2.7 - 1.7 * y, 9 + 2 * y, 45 + i * 0.83, 0.003),
+                (s * 1.1, back[0] + y, 85, 1.1),
+                (s * 2.6, back[1] + 2 * y, 77, 1.89),
+                (s * 3.88 - 1.05, back[2] + 3.39 * y, 68, 1.87),
+                (s * 4.52 - 1.4, back[3] + 4.49 * y, 60 + s * 2, 1.54),
+                (s * 5.4 + 1.23, back[4] + 4 * y, 52 + s * 3, 1.02),
+                (s * 5.4 + 2.44 * y, back[5] + 4 * y, 45 + i * 0.85, 0.61),
+                (s * 3.66 + 1, back[6] + 3 * y, 43 + i * 0.75, 0.24),
+                (s * 2.7 - 1.7 * y, back[7] + 2 * y, 45 + i * 0.83, 0.003),
             ],
             (s, y, 0),
             depth=0.7,
@@ -986,12 +1174,25 @@ def _classic_fringe(sweep):
     )
 
 
-def ornaments(m, *, swept=False):
+def ornaments(m, *, swept=False, mount=False):
     # Each petal opens out along its own radial axis, curling back at the rim.
     center = np.array([-4.91, -4.31, 95.25] if swept else [-4.68, -3.24, 95.25])
     horizontal = np.array([0.766, -0.643, 0])
     normal = normalize(np.array([-0.643, -0.766, 0.26]))
     vertical = np.cross(normal, horizontal)
+    if mount:
+        # Seat the flower on a recessed clasp that reaches the roll behind it.
+        m.lock(
+            "Trim",
+            [
+                (*(center - d * normal), r)
+                for d, r in [(-0.09, 0.17), (0.06, 0.65), (0.67, 0.52), (1.73, 0.21)]
+            ],
+            normal=vertical,
+            depth=0.66,
+            steps=9,
+            sides=8,
+        )
     u = np.linspace(-1, 1, 9)
     v = np.linspace(0.025, 1, 8)[:, None]
     for layer, (count, r, h) in enumerate(((8, 2.33, 0.78), (6, 1.78, 1.17), (5, 1.14, 1.38))):
@@ -1144,12 +1345,21 @@ def materials(spec, mesh, studio, hair_base):
         "Iris": spec["face"]["eyes"]["iris_hex"],
         "Lashes": "#341422",
         "Ivory": "#FFF7F3",
-        "Brow": "#714454",
+        "Brow": "#654856" if spec["face"]["eyes"].get("makeup") == "rose" else "#714454",
         "Ink": "#32283F",
         "Scarf": dress.get("accent_hex", "#371F32"),
         "Trim": dress.get("trim_hex", "#E4B05E"),
         "Outfit": dress.get("primary_hex", "#841E39"),
     }
+    if spec.get("portrait", {}).get("profile") == "general-v1":
+        del palette["Camellia"]
+        palette["Pupil"] = "#28152F"
+        palette["Lashes"] = spec["portrait"]["makeup"]["liner_hex"]
+        from hamr.scripts.portrait_layers import swatch
+
+        for side, fit in sorted(spec["portrait"].get("eye_fit", {}).items()):
+            for panel in fit.get("panels", []):
+                palette[swatch(side, panel)] = panel["color"]
     for name, color in palette.items():
         mat = bpy.data.materials.new(name)
         mesh.materials.append(mat)
@@ -1200,7 +1410,7 @@ def materials(spec, mesh, studio, hair_base):
             shader.inputs["Specular IOR Level"].default_value = 0.24
         if name == "Trim":
             shader.inputs["Metallic"].default_value = 0.41
-        if name in ("Glint", "Honey"):
+        if name in ("Glint", "Honey") or name.startswith("light."):
             if not studio:
                 shader.inputs["Emission Color"].default_value = mat.diffuse_color
             shader.inputs["Emission Strength"].default_value = 1
@@ -1208,6 +1418,12 @@ def materials(spec, mesh, studio, hair_base):
 
 
 def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
+    from dataclasses import asdict
+
+    from hamr.core.portrait_spec import Portrait
+
+    if "portrait" not in spec:
+        spec = dict(spec, portrait=asdict(Portrait()))
     start = perf_counter()
     unit = spec["body"]["height_cm"] / 10000
     rig = _rig(unit, skeleton())
@@ -1228,11 +1444,34 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
 
         groom = PortraitGroom(options, unit)
     m = Surface(groom)
+    m.rose = spec["face"]["eyes"].get("makeup") == "rose"
+    m.fans = spec["face"]["eyes"].get("lashes") == "fans"
     m.eye_size = np.clip(spec["face"]["eyes"]["size"], 0.83, 1.18)
+    opts = spec.get("portrait", {})
+    general = opts.get("profile") == "general-v1"
+    if general:
+        from hamr.scripts.portrait_features import configure as configure_features
+        from hamr.scripts.portrait_features import sculpt
+
+        configure_features(m, spec)
     costume(m)
+    start_face = len(m.points)
     face(m)
+    if general:
+        sculpt(m, start_face, spec["face"]["jaw"])
     waves = None
-    if spec["hair"].get("fringe") == "swept":
+    m.woven = spec["hair"].get("fringe") == "woven"
+    if general:
+        from hamr.scripts.portrait_hair import design, jewelry
+
+        waves = design(spec["hair"], opts["cut"])
+        m.lock_layouts = []
+    elif m.woven or spec["hair"].get("fringe") == "layered":
+        from hamr.scripts.flow import layered_locks, woven_locks
+
+        waves = (woven_locks if m.woven else layered_locks)(spec["hair"]["volume"])
+        m.lock_layouts = []
+    elif spec["hair"].get("fringe") == "swept":
         from hamr.scripts.swept import swept_locks
 
         waves = swept_locks(spec["hair"]["volume"])
@@ -1242,10 +1481,21 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
         waves=waves,
         highlight=spec["hair"].get("highlight_strength", 0.6),
     )
-    ornaments(m, swept=waves is not None)
+    if general:
+        jewelry(m, opts["cut"]["accessory"])
+    else:
+        ornaments(m, swept=waves is not None, mount=m.woven)
     if not studio:
         m.guides.clear()
     m.place(mesh, obj, unit, names)
+    if general and any(e.get("travel") for e in opts.get("eye_fit", {}).values()):
+        from hamr.scripts.portrait_layers import expression_drivers
+
+        expression_drivers(obj)
+    if studio and m.lock_layouts:
+        from hamr.scripts.flow import parameterize
+
+        parameterize(mesh, m.lock_layouts)
     obj.parent = rig
     obj.modifiers.new("Pose", "ARMATURE").object = rig
     bpy.context.view_layer.objects.active = obj
@@ -1290,8 +1540,26 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
             from hamr.scripts.swept import store_locks
 
             store_locks(waves, rig, unit)
+            if general:
+                import json
+
+                bpy.data.curves["Swept locks"]["twists_deg"] = [w.twist for w in waves]
+                bpy.data.curves["Swept locks"]["tapers"] = [w.taper for w in waves]
+                bpy.data.texts.new("Hamr resolved spec.json").write(
+                    json.dumps(spec, ensure_ascii=False, indent=2)
+                )
         if groom:
             groom.build(obj, hair_colors, scene)
+        if m.lock_layouts and spec["hair"].get("finish") in ("directional", "satin"):
+            from hamr.scripts.flow_shader import finish
+
+            finish(
+                scene,
+                mesh.materials["Hair"],
+                spec["hair"],
+                opts.get("cut", {}).get("stroke_contrast", 1),
+                opts.get("cut", {}).get("ribbon_light", 0),
+            )
     return {
         "model_s": model_end - start - material_seconds,
         "materials_s": material_seconds,

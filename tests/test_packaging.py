@@ -74,10 +74,10 @@ class TestPyprojectToml:
         assert "dev" in opt
 
     def test_pyproject_has_scripts_entry_point(self, pyproject):
-        """pyproject.toml must define hamr CLI entry point."""
+        """Expose Astrally and retain the legacy Hamr command."""
         scripts = pyproject["project"]["scripts"]
-        assert "hamr" in scripts
-        assert scripts["hamr"] == "hamr.cli:main"
+        assert scripts["astrally"] == "hamr.cli:main"
+        assert scripts["hamr"] == "hamr.cli:legacy_main"
 
     def test_pyproject_has_classifiers(self, pyproject):
         """pyproject.toml must have MIT and Beta classifiers."""

@@ -18,6 +18,9 @@ The saved-scene audit inspects the body, lid and boss for topology defects. The 
 
 ## Characters and cloth
 
+Use the [portrait controls](../../../../docs/PortraitInstructions.md) for supported editable observations. The project’s [character workflow](../../blender-character-workflow/SKILL.md) and [makeup guidance](../../hamr-face-makeup/SKILL.md) cover specialized repairs. Preserve the user’s authorized inputs and requested scope.
+
 - Match the face and skull in front, profile and three-quarter matte views before restoring hair. At a matched pose inspect eye contours, chin depth, asymmetry, gaze and hairline. Keep the person’s left/right consistent. A face or garment fit still needs human review.
 - For deforming assets, inspect bone hierarchy, bind pose, weight sums, unweighted vertices and extreme joints. Inspect evaluated eyelids through an open–closed–open blink, hair roots through a turn and stop, and garment contact in flexion. Recheck the exported rig in the intended viewer if that is the deliverable.
 - For cloth, inspect seam continuity, thickness, pinned boundaries, drape direction, stretch and body clearance under motion. Isolate the neutral fit before changing collision margins or solver settings. Record the cache and time range for simulated cloth. A static lining can be assessed as a material. It carries no evidence of cloth dynamics.
+- For Hamr Movie portraits run `python -m hamr.movie checklist portrait_motion`. Keep the matched matte/finish controls, one isolated lighting or scale variant, rebuilding evidence and moving frames required by [Movie review](../../../../docs/MovieWorkflow.md). A prop turntable cannot establish face identity or deformation quality.

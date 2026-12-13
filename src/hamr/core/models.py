@@ -13,6 +13,7 @@ from enum import Enum
 from typing import Optional
 
 from hamr.core.groom import GroomSpec
+from hamr.core.portrait_spec import LEGACY, Portrait, parse_portrait
 
 
 class HairStyle(str, Enum):
@@ -87,6 +88,8 @@ class EyeSpec:
     iris_hex: str = "#B8D4E3"
     shape: str = "cat-tilt"  # cat-tilt, round, narrow, droopy
     size: float = 1.1  # multiplier, 1.0 = naturalistic
+    makeup: str = "standard"  # portrait lid shading
+    lashes: str = "standard"  # portrait lash silhouette
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -143,6 +146,8 @@ class HairSpec:
     groom: GroomSpec | None = None
     fringe: str = "classic"  # portrait front and temple treatment
     highlight_strength: float = 0.6  # portrait hair highlights
+    finish: str = "standard"  # directional and satin use layered portrait geometry
+    bloom: float = 0.0  # isolated reflection pass, Blender only
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -280,9 +285,14 @@ class CharacterSpec:
     expressions: ExpressionSpec = field(default_factory=ExpressionSpec)
     physics: PhysicsSpec = field(default_factory=PhysicsSpec)
     export: ExportSpec = field(default_factory=ExportSpec)
+    portrait: Portrait | None = None
 
     def to_dict(self) -> dict:
         d = asdict(self)
+        if self.portrait is None:
+            del d["portrait"]
+        elif self.portrait.profile == LEGACY:
+            d["portrait"] = {"profile": LEGACY}
         return d
 
     @classmethod
@@ -295,6 +305,10 @@ class CharacterSpec:
         """
         data = copy.deepcopy(data)
         fields = {}
+        if not isinstance(data, dict):
+            raise ValueError("A character must be a mapping")
+        if "portrait" in data:
+            fields["portrait"] = parse_portrait(data)
         field_map = {
             "body": (BodySpec, {}),
             "face": (FaceSpec, {}),

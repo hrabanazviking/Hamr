@@ -1,17 +1,17 @@
 """
-Hamr CLI — The forge's command-line interface.
+Astrally CG Production CLI.
 
 Usage:
-    hamr build spec.yaml                     # Build from spec file
-    hamr build --preset anime_girl_default           # Build from preset
-    hamr build --preset anime_girl_warrior --budget minimal
-    hamr build spec.yaml --budget high --force-over-budget
-    hamr validate spec.yaml
-    hamr inspect output/avatar.vrm --targets VRCHAT
-    hamr list-presets [--what character|body|all]
-    hamr verify-rig avatar.vrm [--strict]
-    hamr check-env
-    hamr version
+    astrally build spec.yaml                     # Build from spec file
+    astrally build --preset anime_girl_default           # Build from preset
+    astrally build --preset anime_girl_warrior --budget minimal
+    astrally build spec.yaml --budget high --force-over-budget
+    astrally validate spec.yaml
+    astrally inspect output/avatar.vrm --targets VRCHAT
+    astrally list-presets [--what character|body|all]
+    astrally verify-rig avatar.vrm [--strict]
+    astrally check-env
+    astrally version
 """
 
 from __future__ import annotations
@@ -48,6 +48,8 @@ def cmd_build(args: argparse.Namespace) -> int:
     from hamr.core.builder import _resolve_forges
     from hamr.core.perf import MEMORY_TIERS, check_budget
     from hamr.core.pipeline import DEFAULT_BASE, BuildPipeline
+    from hamr.core.portrait_spec import GENERAL
+    from hamr.core.portrait_spec import resolve as resolve_portrait
     from hamr.core.presets import resolve_preset
     from hamr.core.spec import Spec
 
@@ -62,6 +64,13 @@ def cmd_build(args: argparse.Namespace) -> int:
             spec = Spec.from_yaml(args.spec)
         else:
             raise ValueError("Provide a spec file or --preset")
+        portrait = spec.character.portrait
+        structured = portrait and portrait.profile == GENERAL
+        base = args.base or ("portrait" if structured else DEFAULT_BASE)
+        if structured:
+            resolve_portrait(
+                spec.character.to_dict(), base, args.format or spec.character.export.format
+            )
         if args.max_tex < 0:
             raise ValueError("--max-tex must be nonnegative")
     except Exception as exc:
@@ -71,6 +80,12 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     budget = MEMORY_TIERS[args.budget]
     if args.dry_run:
+        if structured:
+            if opts.json_output:
+                print(format_json_output({"base": base, "resolved": spec.to_dict()}, opts))
+            elif not opts.quiet:
+                print(f"Portrait instructions validated for {spec.character.name}")
+            return 0
         config = _resolve_forges(spec.character)
         if opts.json_output:
             print(format_json_output({"name": spec.character.name, "budget": args.budget,
@@ -85,7 +100,6 @@ def cmd_build(args: argparse.Namespace) -> int:
         return 0
 
     limit = args.max_tex or (0 if args.force_over_budget else budget.max_texture_resolution)
-    base = args.base or DEFAULT_BASE
     # Native generators check the actual mesh in Blender.
     native = base in ("builtin", "portrait")
     report = None if native else check_budget(spec.character, budget, max_tex=limit or 2048)
@@ -340,7 +354,11 @@ def cmd_version(args: argparse.Namespace) -> int:
     if should_suppress_output(opts):
         return 0
 
-    print(format_output(f"Hamr {__version__} — The Shape-Skin Engine", severity="info", options=opts))
+    if getattr(args, "invoked_as", "astrally") == "hamr":
+        name = f"Hamr {__version__} — The Shape-Skin Engine"
+    else:
+        name = f"Astrally CG Production {__version__}"
+    print(format_output(name, severity="info", options=opts))
     print(format_output(f"By {__author__}", severity="info", options=opts))
     return 0
 
@@ -401,12 +419,13 @@ def cmd_docs_audit(args: argparse.Namespace) -> int:
     return 1 if total_critical > 0 else 0
 
 
-def main() -> int:
+def main(*, prog: str = "astrally") -> int:
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        prog="hamr",
-        description="ᚺᚨᛗᚱ — The Shape-Skin Engine",
+        prog=prog,
+        description="Astrally CG Production",
     )
+    parser.set_defaults(invoked_as=prog)
 
     # ── Global accessibility flags ───────────────────────────────────
     parser.add_argument(
@@ -518,6 +537,13 @@ def main() -> int:
     docs_audit = docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
     docs_audit.set_defaults(func=cmd_docs_audit)
 
+    from hamr.costume.cli import register as register_costume
+    from hamr.detail.cli import register as register_detail
+    from hamr.master.cli import register as register_master
+
+    register_costume(subparsers)
+    register_master(subparsers)
+    register_detail(subparsers)
     args = parser.parse_args()
 
     if not args.command:
@@ -525,6 +551,11 @@ def main() -> int:
         return 1
 
     return int(args.func(args))
+
+
+def legacy_main() -> int:
+    """Preserve the previous executable for existing scripts."""
+    return main(prog="hamr")
 
 
 if __name__ == "__main__":

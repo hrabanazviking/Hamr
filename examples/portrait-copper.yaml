@@ -1,0 +1,101 @@
+name: Rowan
+portrait:
+  profile: general-v1
+  references: []
+  unknown_views: [front, three-quarter, side, back, overhead]
+  proportions:
+    chin_raise: 0.52
+    chin_width: 1.15
+    cheek_width: 1.08
+    eye_width: 0.99
+    eye_spacing: 0.96
+    eye_height: 0.99
+    canthus_deg: -4
+    iris_scale: 1.2
+  lashes:
+    density: 1.18
+    taper: 0.91
+    direction: 1.21
+    length: 0.93
+  makeup:
+    liner: 0.73
+    liner_hex: '#133533'
+    shadow: 0.71
+    shadow_hex: '#43867C'
+  cut:
+    fringe: blunt
+    left_length: 1.18
+    right_length: 0.66
+    guides:
+    - name: Temple curl
+      side: left
+      points: [[3.8, -1.7, 94, 0.32], [4.82, -2.61, 91.6, 0.65], [4.97, -2.85, 88.21, 0.54], [4.37, -3.38, 85.62, 0.32],
+        [3.54, -3.77, 85.13, 0.014]]
+      depth: 0.53
+      taper: 0.87
+      twist_deg: -45
+    ribbon_light: 0.27
+    stroke_contrast: 0.31
+    lock_fit:
+      Fringe 3:
+        offsets: [[0.4, -0.29, 0, 0, 1.2], [1, -0.76, 0, -0.89, 0.96]]
+        layer: 0.16
+        ridge: -0.45
+      Guide Temple curl 1:
+        offsets: [[1, 0.22, -0.4, -0.83, 0.95]]
+        roll_deg: 33
+  eye_fit:
+    left:
+      iris_width: 0.93
+      pupil_width: 0.44
+      iris_x: 0.06
+      iris_height: 0.92
+      glints: [[0.4, 0.19, 0.14, 0.13], [-0.38, -0.37, 0.08, 0.09]]
+      facets: 0.49
+      tilt_deg: -4.4
+      upper: [1.1, 1.11, 1.1, 0.9, 0.79]
+    right:
+      iris_width: 0.99
+      pupil_width: 0.445
+      iris_x: -0.04
+      iris_height: 1.03
+      glints: [[0.4, 0.19, 0.14, 0.13], [-0.38, -0.37, 0.08, 0.09]]
+      facets: 0.37
+      tilt_deg: -2.6
+body:
+  height_cm: 160
+  skin:
+    base_hex: '#B37457'
+face:
+  jaw: round
+  eyes:
+    shape: round
+    size: 1.04
+    iris_hex: '#64E3CA'
+    makeup: standard
+    lashes: standard
+hair:
+  style: bob
+  fringe: layered
+  finish: directional
+  length: medium
+  volume: 0.48
+  highlight_strength: 0.36
+  color:
+    roots: '#4B2017'
+    mid: '#B74927'
+    tips: '#F38A39'
+  groom:
+    preset: anime
+    device: cpu
+    guide_count: 320
+    strand_count: 3200
+    points: 24
+    seed: 3217
+    samples: 7
+clothing:
+- primary_hex: '#174039'
+  accent_hex: '#49877D'
+  trim_hex: '#D6C386'
+export:
+  format: blend

@@ -1,0 +1,22 @@
+{
+  "version": "astrally.master-fit/1",
+  "master": {
+    "id": "studio-human",
+    "revision": "3.0.0",
+    "pin": "74da34012da3081900c8bc5fc7e1a36ae7c94f9fd3f38b8ab44b74f13ded9bff"
+  },
+  "values": {
+    "arm_offset_l": 0.02,
+    "arm_offset_r": -0.02,
+    "leg_length": -0.041,
+    "torso_length": 0.012,
+    "neck_length": 0.004,
+    "shoulder_width": 0.037,
+    "jaw_width": 0.095,
+    "eye_spacing": 0.043,
+    "head_x": -0.052,
+    "head_y": -0.052,
+    "head_z": -0.052
+  },
+  "reference": null
+}

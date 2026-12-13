@@ -26,6 +26,7 @@ from hamr.blender_bridge.runner import (
 )
 from hamr.core.builder import _resolve_forges
 from hamr.core.errors import BuildError, ExportError, HamrError
+from hamr.core.portrait_spec import resolve as resolve_portrait
 from hamr.core.spec import Spec
 from hamr.export.vrm_validator import parse_vrm_bytes
 
@@ -127,7 +128,8 @@ class BuildPipeline:
                 raise ValueError("Choose a different output directory to preserve the base mesh")
             with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".hamr-") as work:
                 stage = Path(work).resolve()
-                payload = spec.to_dict()
+                payload = spec.character.to_dict()
+                resolve_portrait(payload, base_mesh, suffix)
                 if max_triangles and not force_over_budget:
                     payload["_triangle_limit"] = max_triangles
                 if base_mesh not in ("builtin", "portrait"):

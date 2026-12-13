@@ -1,0 +1,334 @@
+name: Keqing
+portrait:
+  profile: general-v1
+  references:
+  - source: D91333C3-CB6F-4971-9902-0C4953419599.jpg
+    view: front
+    evidence: Paired pointed buns, diagonal fringe, high violet tails, leaf pin on her left and rose irises.
+  - source: https://www.hoyolab.com/article/47503136
+    view: front
+    evidence: BiBi. Upper eyelid over pupil, dark limbus, low lilac pool and single broad reflection. Return curl and alternating
+      bang lengths.
+  unknown_views: [three-quarter, side, back, overhead]
+  proportions:
+    chin_raise: 1.14
+    chin_width: 0.91
+    cheek_width: 1.015
+    eye_width: 1.015
+    eye_height: 1.48
+    eye_spacing: 1.055
+    canthus_deg: -2
+    iris_scale: 1.21
+  lashes:
+    density: 0.66
+    length: 1.17
+    taper: 0.86
+    direction: 0.84
+  makeup:
+    liner: 1.27
+    liner_hex: '#240F1D'
+    shadow: 0.44
+    shadow_hex: '#C17583'
+  cut:
+    fringe: diagonal
+    crown: pointed-pair
+    accessory: leaf-left
+    left_length: 1
+    right_length: 0.96
+    guides:
+    - name: Wind
+      side: right
+      points: [[3.86, -1.53, 95, 0.19], [5.2, -2.4, 93.15, 0.54], [6.71, -2.14, 92.77, 0.38], [8.65, -1.85, 93.87, 0.011]]
+      twist_deg: -13
+    - name: Part split
+      side: center
+      points: [[-0.43, -2.44, 98.23, 0.073], [-0.46, -4.81, 96.93, 0.42], [-0.48, -5.72, 95.31, 0.4], [-0.73, -5.73, 93.57,
+          0.29], [-1.55, -5.53, 92.73, 0.01]]
+      depth: 0.5
+      twist_deg: 15
+    - name: Central fork
+      side: center
+      points: [[0.6, -2.68, 98.4, 0.094], [1.24, -4.75, 96.58, 0.48], [0.81, -5.63, 94.56, 0.34], [0.13, -5.71, 92.82, 0.22],
+        [-0.73, -5.5, 91.69, 0.008]]
+      depth: 0.55
+      twist_deg: -24
+    stroke_contrast: 0.155
+    lock_fit:
+      Arc 0:
+        offsets: [[0.4, -0.25, 0, 0.08, 1.19], [0.8, -0.3, 0, 0.21, 1.08], [1, 0.06, 0.15, 0.075, 1]]
+        layer: 0.045
+        roll_deg: 11
+        tone: 1.08
+        ridge: 0.53
+        crest: -0.018
+      Arc 1:
+        offsets: [[0.4, -0.22, 0.14, 0.18, 1.09], [0.8, -0.55, 0.06, -0.04, 0.98], [1, -0.4, 0, -0.94, 0.85]]
+        layer: 0.13
+        roll_deg: 5
+        tone: 1.03
+        ridge: -0.74
+        crest: 0.001
+      Arc 2:
+        offsets: [[0.4, -0.61, 0, 0, 1.06], [0.6, -0.68, 0, 0.07, 1.03], [0.8, -0.7, 0, 0.045, 0.88], [1, -0.68, 0, -0.265,
+            1]]
+        layer: 0.22
+        roll_deg: -3
+        tone: 1.12
+        ridge: 0.64
+        crest: 0.017
+      Arc 3:
+        offsets: [[0.4, -0.34, 0, 0.07, 1.18], [0.6, -0.45, -0.09, -0.08, 1.17], [0.8, -0.28, 0.01, -0.15, 0.87], [1, -0.206,
+            -0.08, -0.216, 0.9]]
+        layer: 0.14
+        roll_deg: -10
+        tone: 1.04
+        ridge: 0.75
+        crest: 0.017
+      Arc 4:
+        offsets: [[0.4, -0.23, 0, 0, 1.05], [0.6, -0.17, -0.1, -0.09, 1.09], [0.8, -0.19, -0.18, -0.17, 1.15], [1, -0.36,
+            -0.15, -0.53, 1]]
+        layer: 0.08
+        roll_deg: 15
+        tone: 1.03
+        ridge: -0.61
+        crest: -0.007
+      Arc 5:
+        offsets: [[0.6, 0.03, 0.18, 0, 1.03], [1, 0.18, 0.15, 0.52, 0.83]]
+        layer: -0.02
+        roll_deg: 12
+        tone: 1.07
+        ridge: 0.47
+        crest: 0.009
+      Frame -1:
+        offsets: [[0.4, 0.03, 0.1, 0, 1.09], [0.6, -0.1, -0.06, 0.15, 1.15], [0.8, -0.07, -0.26, 1.02, 0.91], [1, 0.2, -0.31,
+            0.81, 1]]
+        layer: 0.13
+        roll_deg: -13
+        tone: 0.99
+        ridge: 0.87
+        crest: 0.038
+      Edge -1:
+        offsets: [[0.33, -0.01, 0, 0, 1.51], [0.67, -0.075, -0.19, -0.44, 1.78], [1, 0.81, -0.22, 1.05, 1]]
+        layer: 0.26
+        roll_deg: 5
+        tone: 1.09
+        ridge: 0.75
+        crest: 0
+      Temple -1/0:
+        offsets: [[0.55, 0, 0, 0, 1.08], [0.8, -0.34, -0.45, -0.64, 0.9], [1, 1.44, -0.9, -1.56, 0.85]]
+        layer: 0.13
+        roll_deg: 11
+        tone: 0.95
+        ridge: 0.51
+        crest: 0
+      Peak -1/0:
+        offsets: [[0.33, 0, 0, 0, 1.14], [0.66, -0.18, -0.22, 0, 1.2], [1, -0.27, -0.3, -0.27, 1]]
+        layer: 0
+        roll_deg: -15
+        tone: 1.34
+        ridge: 0.55
+        crest: 0
+      Peak -1/1:
+        offsets: [[0.33, 0, 0, 0, 1.14], [0.66, -0.18, -0.22, 0, 1.2], [1, -0.27, -0.3, -0.27, 1]]
+        layer: 0
+        roll_deg: -15
+        tone: 1.34
+        ridge: 0.55
+        crest: 0
+      Tail -1/0:
+        offsets: [[0.143, -0.48, 0, 0.27, 1.05], [0.286, -3.19, -0.4, 1.74, 0.79], [0.429, -4.47, -0.5, 1.91, 0.78], [0.571,
+            2.7800000000000002, 0.9, 0.13, 1.11], [0.714, 0.94, 0.5, 0, 0.87], [1, -1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: 35
+        tone: 0.99
+        ridge: -0.62
+        crest: -0.0
+      Tail -1/1:
+        offsets: [[0.143, -0.03, 0, 0.27, 1.05], [0.286, -0.93, -0.4, 1.74, 1.01], [0.429, -3.91, -0.5, 1.91, 1.02], [0.571,
+            1.979, 0.9, 0.13, 1.11], [0.714, 0.94, 0.5, 0, 0.87], [1, -1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: -21
+        tone: 0.76
+        ridge: 0.82
+        crest: -0.014
+      Tail -1/2:
+        offsets: [[0.143, 0.21, 0, 0.27, 1.05], [0.286, 0.24, -0.4, 1.74, 0.79], [0.429, -1.87, -0.5, 1.91, 0.82], [0.571,
+            1.4984000000000002, 0.9, 0.13, 1.11], [0.714, 0.94, 0.5, 0, 0.87], [1, -1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: 35
+        tone: 0.88
+        ridge: -0.62
+        crest: -0.028
+      Tail -1/3:
+        offsets: [[0.143, 0.21, 0, 0.27, 1.05], [0.286, -1.83, -0.4, 1.74, 1.09], [0.429, -5.890000000000001, -0.5, 1.91,
+            0.81], [0.571, 2.5664, 0.9, 0.13, 1.11], [0.714, 0.94, 0.5, 0, 0.87], [1, -1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: -21
+        tone: 0.85
+        ridge: 0.82
+        crest: -0.042
+      Frame 1:
+        offsets: [[0.4, -0.03, 0.1, 0, 1.09], [0.6, 0.1, -0.06, 0.15, 1.15], [0.8, 0.34, -0.29, 0.48, 0.87], [1, -0.39,
+            -0.28, 0.21, 1]]
+        layer: 0.13
+        roll_deg: 13
+        tone: 0.99
+        ridge: -0.87
+        crest: 0.038
+      Edge 1:
+        offsets: [[0.33, 0.01, 0, 0, 1.51], [0.67, 0.075, -0.19, -0.44, 1.78], [1, -0.83, -0.18, 1.2, 1]]
+        layer: 0.26
+        roll_deg: -5
+        tone: 1.09
+        ridge: 0.75
+        crest: 0
+      Temple 1/0:
+        offsets: [[0.55, 0, 0, 0, 1.08], [0.8, 0.34, -0.45, -0.64, 0.9], [1, -1.44, -0.9, -1.56, 0.85]]
+        layer: 0.13
+        roll_deg: -11
+        tone: 0.95
+        ridge: 0.51
+        crest: 0
+      Peak 1/0:
+        offsets: [[0.33, 0, 0, 0, 1.14], [0.66, 0.18, -0.22, 0, 1.2], [1, 0.27, -0.3, -0.27, 1]]
+        layer: 0
+        roll_deg: 15
+        tone: 1.34
+        ridge: 0.55
+        crest: 0
+      Peak 1/1:
+        offsets: [[0.33, 0, 0, 0, 1.14], [0.66, 0.18, -0.22, 0, 1.2], [1, 0.27, -0.3, -0.27, 1]]
+        layer: 0
+        roll_deg: 15
+        tone: 1.34
+        ridge: 0.55
+        crest: 0
+      Tail 1/0:
+        offsets: [[0.143, 0.48, 0, 0.27, 1.05], [0.286, 4.43, -0.4, 1.74, 0.79], [0.429, 2.65, -0.5, 1.91, 0.78], [0.571,
+            -2.7800000000000002, 0.9, 0.13, 1.11], [0.714, -0.94, 0.5, 0, 0.87], [1, 1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: -35
+        tone: 0.99
+        ridge: -0.62
+        crest: -0.0
+      Tail 1/1:
+        offsets: [[0.143, 0.03, 0, 0.27, 1.05], [0.286, 2.17, -0.4, 1.74, 1.01], [0.429, 2.09, -0.5, 1.91, 1.02], [0.571,
+            -1.979, 0.9, 0.13, 1.11], [0.714, -0.94, 0.5, 0, 0.87], [1, 1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: 21
+        tone: 0.76
+        ridge: 0.82
+        crest: -0.014
+      Tail 1/2:
+        offsets: [[0.143, -0.21, 0, 0.27, 1.05], [0.286, 1.0, -0.4, 1.74, 0.79], [0.429, 0.04999999999999993, -0.5, 1.91,
+            0.82], [0.571, -1.4984000000000002, 0.9, 0.13, 1.11], [0.714, -0.94, 0.5, 0, 0.87], [1, 1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: -35
+        tone: 0.88
+        ridge: -0.62
+        crest: -0.028
+      Tail 1/3:
+        offsets: [[0.143, -0.21, 0, 0.27, 1.05], [0.286, 3.0700000000000003, -0.4, 1.74, 1.09], [0.429, 4.07, -0.5, 1.91,
+            0.81], [0.571, -2.5664, 0.9, 0.13, 1.11], [0.714, -0.94, 0.5, 0, 0.87], [1, 1.85, 0, 0, 1]]
+        layer: 0
+        roll_deg: 21
+        tone: 0.85
+        ridge: 0.82
+        crest: -0.042
+      Guide Central fork 0:
+        offsets: []
+        layer: 0.045
+        roll_deg: -18
+        tone: 0.94
+        ridge: 0.75
+        crest: 0.017
+      Temple -1/1:
+        offsets: [[0.5, 0, 0, 0, 1], [0.8, -0.13, -0.56, -0.24, 1.09], [1, 1.66, -0.28, -0.81, 0.8]]
+        layer: 0.05
+        roll_deg: 16
+        tone: 0.93
+        ridge: 0.62
+        crest: 0
+      Temple 1/1:
+        offsets: [[0.5, 0, 0, 0, 1], [0.8, 0.13, -0.56, -0.24, 1.09], [1, -1.66, -0.28, -1.76, 0.8]]
+        layer: 0.05
+        roll_deg: -16
+        tone: 0.93
+        ridge: 0.62
+        crest: 0
+    ribbon_light: 0.475
+  outfit: high-collar
+  eye_fit:
+    left:
+      upper: [0.86, 0.94, 1.01, 1.13, 1.26]
+      lower: [0.75, 0.96, 1.21, 0.95, 0.65]
+      width: 0.85
+      tilt_deg: -0.4
+      iris_width: 1.036
+      iris_height: 1.095
+      iris_x: -0.083
+      iris_z: 0.123
+      pupil_width: 0.346
+      pupil_height: 0.361
+      rim: 0.17
+      wash: 0.93
+      liner: 1.19
+      glints: [[-0.488, 0.351, 0.132, 0.165]]
+      facets: 1
+      clusters: [[-0.16, 0.19, 0.063, 0.24, 0.72], [0.24, 0.465, 0.115, 0.42, 0.83], [0.38, 0.24, 0.059, 0.7, 0.68], [0.59,
+          0.62, 0.167, 0.78, 0.79], [0.67, 0.46, 0.086, 0.92, 0.55], [0.87, 0.59, 0.15, 1.17, 0.46]]
+    right:
+      upper: [0.86, 0.94, 1.01, 1.13, 1.26]
+      lower: [0.73, 0.94, 1.21, 0.98, 0.7]
+      width: 0.86
+      tilt_deg: -0.8
+      iris_width: 1.045
+      iris_height: 1.095
+      iris_x: -0.083
+      iris_z: 0.123
+      pupil_width: 0.346
+      pupil_height: 0.361
+      rim: 0.17
+      wash: 0.93
+      liner: 1.13
+      glints: [[-0.488, 0.351, 0.132, 0.165]]
+      facets: 1
+      clusters: [[-0.16, 0.19, 0.063, 0.24, 0.72], [0.24, 0.465, 0.115, 0.42, 0.83], [0.38, 0.24, 0.059, 0.7, 0.68], [0.55,
+          0.62, 0.167, 0.78, 0.79], [0.67, 0.46, 0.086, 0.92, 0.55], [0.87, 0.59, 0.15, 1.17, 0.46]]
+body:
+  height_cm: 160
+  skin:
+    base_hex: '#FFE1CA'
+face:
+  jaw: V-shape
+  eyes:
+    shape: cat-tilt
+    size: 1.0
+    iris_hex: '#EA68B7'
+    makeup: rose
+    lashes: fans
+hair:
+  style: twin-tails
+  fringe: woven
+  finish: satin
+  length: very-long
+  volume: 0.52
+  highlight_strength: 0.235
+  color:
+    roots: '#DEBFF7'
+    mid: '#AE86DA'
+    tips: '#8E5ABB'
+  groom:
+    preset: anime
+    device: cpu
+    guide_count: 320
+    strand_count: 3200
+    points: 24
+    seed: 3217
+    samples: 7
+clothing:
+- primary_hex: '#7563CE'
+  accent_hex: '#37205A'
+  trim_hex: '#F2BE65'
+export:
+  format: blend

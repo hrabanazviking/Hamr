@@ -1,0 +1,619 @@
+{
+  "version": "astrally.costume/1",
+  "producer": "Astra",
+  "provenance": "Authored physical diagram, millimetres, no character source. Test only.",
+  "poses": [
+    1,
+    5,
+    9
+  ],
+  "parts": [
+    {
+      "id": "proxy",
+      "label": 20,
+      "category": "body",
+      "subtype": "proxy",
+      "side": "center",
+      "layer": 0,
+      "material": "proxy.mat",
+      "finish": "skin",
+      "count": 1,
+      "objects": [
+        "proxy"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "proxy": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.29,
+            0.0,
+            -0.3
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "foundation",
+      "label": 40,
+      "category": "garment",
+      "subtype": "bodice",
+      "side": "bilateral",
+      "layer": 1,
+      "material": "foundation.mat",
+      "finish": "fabric",
+      "count": 1,
+      "objects": [
+        "foundation"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "foundation": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.174,
+            -0.036,
+            -0.306
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "sleeve_l",
+      "label": 60,
+      "category": "garment",
+      "subtype": "detached_sleeve",
+      "side": "left",
+      "layer": 1,
+      "material": "sleeve_l.mat",
+      "finish": "fabric",
+      "count": 1,
+      "objects": [
+        "sleeve_l"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "sleeve_l": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            0.195,
+            -0.041,
+            -0.264
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "sleeve_r",
+      "label": 80,
+      "category": "garment",
+      "subtype": "detached_sleeve",
+      "side": "right",
+      "layer": 1,
+      "material": "sleeve_r.mat",
+      "finish": "fabric",
+      "count": 1,
+      "objects": [
+        "sleeve_r"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "sleeve_r": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.326,
+            -0.041,
+            -0.218
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "facing",
+      "label": 100,
+      "category": "garment",
+      "subtype": "collar",
+      "side": "bilateral",
+      "layer": 2,
+      "material": "facing.mat",
+      "finish": "leather",
+      "count": 1,
+      "objects": [
+        "facing"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "facing": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.16,
+            -0.064,
+            0.11
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "sash",
+      "label": 120,
+      "category": "garment",
+      "subtype": "waistband",
+      "side": "bilateral",
+      "layer": 2,
+      "material": "sash.mat",
+      "finish": "fabric",
+      "count": 1,
+      "objects": [
+        "sash"
+      ],
+      "binding": "soft",
+      "anchors": {
+        "sash": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.148,
+            -0.056,
+            -0.168
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    },
+    {
+      "id": "pin",
+      "label": 140,
+      "category": "accessory",
+      "subtype": "pin",
+      "side": "center",
+      "layer": 3,
+      "material": "pin.mat",
+      "finish": "metal",
+      "count": 1,
+      "objects": [
+        "pin"
+      ],
+      "binding": "rigid",
+      "anchors": {
+        "pin": {
+          "object": "Rest",
+          "vertex": 0,
+          "offset_m": [
+            -0.007,
+            -0.084,
+            0.03
+          ]
+        }
+      },
+      "construction": {
+        "boundaries": 0,
+        "rationale": "One continuous thickened facing with a closed edge"
+      },
+      "intent": "Maintain the diagram outline, negative space and exposed edges",
+      "max_dimension": 0.035,
+      "min_iou": 0.93
+    }
+  ],
+  "views": [
+    {
+      "id": "fit",
+      "role": "fit",
+      "frame": 1,
+      "image": {
+        "path": "fit-ref.png",
+        "sha256": "a61fbfff559e867da604668639e496d1e74cc2f93d80c58df516d4a5ac357d1b"
+      },
+      "mask": {
+        "path": "fit-ids.png",
+        "sha256": "4af4157f930bb7e6bad18a7b3cfb3a361623a93e39023879f78fbf51fb8f61b3"
+      },
+      "observations": {
+        "proxy": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "proxy",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                47.0,
+                342.0
+              ]
+            }
+          ]
+        },
+        "foundation": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "foundation",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                105.0,
+                345.0
+              ]
+            }
+          ]
+        },
+        "sleeve_l": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sleeve_l",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                289.5,
+                324.0
+              ]
+            }
+          ]
+        },
+        "sleeve_r": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sleeve_r",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                29.0,
+                301.0
+              ]
+            }
+          ]
+        },
+        "facing": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "facing",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                112.0,
+                137.0
+              ]
+            }
+          ]
+        },
+        "sash": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sash",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                118.0,
+                276.0
+              ]
+            }
+          ]
+        },
+        "pin": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "pin",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                188.5,
+                177.0
+              ]
+            }
+          ]
+        }
+      },
+      "camera": {
+        "object": "Front",
+        "position_m": [
+          0,
+          -2,
+          0
+        ],
+        "rotation_xyz_deg": [
+          90,
+          0,
+          0
+        ],
+        "projection": "ortho",
+        "width_m": 0.768,
+        "calibration": "2 mm per pixel, wearer left positive X"
+      },
+      "sections": [
+        {
+          "id": "open_l",
+          "owner": "proxy",
+          "x": 310,
+          "y": 112,
+          "absent": [
+            "sleeve_l",
+            "foundation",
+            "facing"
+          ]
+        },
+        {
+          "id": "open_r",
+          "owner": "proxy",
+          "x": 74,
+          "y": 112,
+          "absent": [
+            "sleeve_r",
+            "foundation",
+            "facing"
+          ]
+        },
+        {
+          "id": "lapel",
+          "owner": "facing",
+          "x": 227,
+          "y": 119,
+          "under": "foundation",
+          "min_relief_mm": 20,
+          "min_thickness_mm": 4
+        },
+        {
+          "id": "fastening",
+          "owner": "pin",
+          "x": 192,
+          "y": 163,
+          "under": "facing",
+          "min_relief_mm": 10,
+          "min_thickness_mm": 5
+        },
+        {
+          "id": "belt",
+          "owner": "sash",
+          "x": 209,
+          "y": 257,
+          "under": "foundation",
+          "min_relief_mm": 15,
+          "min_thickness_mm": 4
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "role": "holdout",
+      "frame": 9,
+      "image": {
+        "path": "holdout-ref.png",
+        "sha256": "1a2861fdd720f9939579fdb25bf49d1158e059e37605e703eed93ed45a153e43"
+      },
+      "mask": {
+        "path": "holdout-ids.png",
+        "sha256": "addfd9227e092d3d063021b3906fc1da2b4ef1b2277f4a2529073b80c92e5e1a"
+      },
+      "observations": {
+        "proxy": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "proxy",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                72.0,
+                342.0
+              ]
+            }
+          ]
+        },
+        "foundation": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "foundation",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                130.0,
+                345.0
+              ]
+            }
+          ]
+        },
+        "sleeve_l": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sleeve_l",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                314.5,
+                324.0
+              ]
+            }
+          ]
+        },
+        "sleeve_r": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sleeve_r",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                54.0,
+                301.0
+              ]
+            }
+          ]
+        },
+        "facing": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "facing",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                137.0,
+                137.0
+              ]
+            }
+          ]
+        },
+        "sash": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "sash",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                143.0,
+                276.0
+              ]
+            }
+          ]
+        },
+        "pin": {
+          "state": "observed",
+          "note": "Front outline of a distinct panel",
+          "landmarks": [
+            {
+              "object": "pin",
+              "feature": "panel start",
+              "vertex": 0,
+              "xy": [
+                213.5,
+                177.0
+              ]
+            }
+          ]
+        }
+      },
+      "camera": {
+        "object": "Front",
+        "position_m": [
+          0,
+          -2,
+          0
+        ],
+        "rotation_xyz_deg": [
+          90,
+          0,
+          0
+        ],
+        "projection": "ortho",
+        "width_m": 0.768,
+        "calibration": "2 mm per pixel, wearer left positive X"
+      },
+      "sections": [
+        {
+          "id": "open_l",
+          "owner": "proxy",
+          "x": 335,
+          "y": 112,
+          "absent": [
+            "sleeve_l",
+            "foundation",
+            "facing"
+          ]
+        },
+        {
+          "id": "open_r",
+          "owner": "proxy",
+          "x": 99,
+          "y": 112,
+          "absent": [
+            "sleeve_r",
+            "foundation",
+            "facing"
+          ]
+        },
+        {
+          "id": "lapel",
+          "owner": "facing",
+          "x": 252,
+          "y": 119,
+          "under": "foundation",
+          "min_relief_mm": 20,
+          "min_thickness_mm": 4
+        },
+        {
+          "id": "fastening",
+          "owner": "pin",
+          "x": 217,
+          "y": 163,
+          "under": "facing",
+          "min_relief_mm": 10,
+          "min_thickness_mm": 5
+        },
+        {
+          "id": "belt",
+          "owner": "sash",
+          "x": 234,
+          "y": 257,
+          "under": "foundation",
+          "min_relief_mm": 15,
+          "min_thickness_mm": 4
+        }
+      ]
+    }
+  ]
+}

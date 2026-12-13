@@ -727,15 +727,27 @@ class TestDryRun:
 class TestVersionCommand:
     """Test the version command."""
 
-    def test_version_output(self, capsys):
-        """version command prints Hamr version."""
-        from hamr.cli import cmd_version
-        args = argparse.Namespace()
-        result = cmd_version(args)
-        assert result == 0
+    @pytest.mark.parametrize(
+        ("entry", "program", "banner"),
+        [("main", "astrally", "Astrally CG Production"), ("legacy_main", "hamr", "Hamr")],
+    )
+    def test_console_name_and_version(self, monkeypatch, capsys, entry, program, banner):
+        from hamr import __version__, cli
 
-        captured = capsys.readouterr()
-        assert "Hamr" in captured.out
+        launch = getattr(cli, entry)
+        monkeypatch.setattr(sys, "argv", [program, "--help"])
+        with pytest.raises(SystemExit) as exit:
+            launch()
+        assert exit.value.code == 0
+        assert f"usage: {program} " in capsys.readouterr().out
+
+        monkeypatch.setattr(sys, "argv", [program, "--no-color", "version"])
+        assert launch() == 0
+        assert f"{banner} {__version__}" in capsys.readouterr().out
+
+        monkeypatch.setattr(sys, "argv", [program, "--json", "version"])
+        assert launch() == 0
+        assert json.loads(capsys.readouterr().out)["version"] == __version__
 
 
 # ── Test: Preset Validation ──────────────────────────────────────────────

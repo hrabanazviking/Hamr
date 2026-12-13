@@ -1,4 +1,5 @@
 name: Tsubaki
+portrait: {profile: tsubaki-v1}
 body:
   height_cm: 168
   build: slender

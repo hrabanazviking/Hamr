@@ -66,6 +66,7 @@ class PortraitGroom:
         self.unit = unit
         self.rng = np.random.default_rng(options["seed"])
         self.locks = []
+        self.lash_style = None
         self.lids = {}
         self.lid_starts = {}
         self.brows = {}
@@ -156,6 +157,9 @@ class PortraitGroom:
         for lid, kind in ((upper, "upper"), (lower, "lower")):
             n = self.options[kind + "_count_per_eye"]
             limit = self.options["max_" + kind + "_length"]
+            if self.lash_style:
+                n = max(1, round(n * self.lash_style["density"]))
+                limit *= self.lash_style["length"]
             # Neighbouring lashes converge into small fans before the tips split.
             fans = 12 if kind == "upper" else 9
             v = (np.arange(n)[:, None] + self.rng.random((n, 1))) * (fans / n)
@@ -172,6 +176,8 @@ class PortraitGroom:
             fullness = 1 - 0.47 * (a - 0.64) ** 2 if kind == "upper" else 0.23 + 0.39 * a
             length = limit * fullness * self.rng.uniform(0.8, 1, a.shape)
             fan = 0.51 + 0.63 * a + self.rng.normal(0, 0.04, a.shape)
+            if self.lash_style:
+                fan *= self.lash_style["direction"]
             lift = self.rng.uniform(0.54, 0.82, a.shape) * u**2 + 0.19 * u
             dz = np.stack(
                 (-lift, -0.8 * lift) if kind == "lower" else (lift, 0.64 * lift - 0.9 * u)
@@ -183,6 +189,9 @@ class PortraitGroom:
             poses.append(roots * self.unit + offset * (length.ravel() / arc)[..., None, None])
         opened, closed = np.concatenate(poses, axis=1)
         obj = self.curves("Lashes." + side, opened, material, 0.00006, 0.000007, side + "Eye")
+        if self.lash_style:
+            radius = 0.00006 * (0.02 + 0.98 * (1 - u) ** self.lash_style["taper"])
+            attribute(obj.data, "radius", "FLOAT", "POINT", np.tile(radius, len(opened)))
         attribute(obj.data, "closed_delta", "FLOAT_VECTOR", "POINT", closed - opened)
         attribute(obj.data, "lid_vertex", "INT", "CURVE", np.concatenate(indices))
         attribute(obj.data, "lid_fraction", "FLOAT", "CURVE", np.concatenate(fractions))

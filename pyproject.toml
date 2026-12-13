@@ -48,7 +48,8 @@ dev = [
 ]
 
 [project.scripts]
-hamr = "hamr.cli:main"
+astrally = "hamr.cli:main"
+hamr = "hamr.cli:legacy_main"
 
 [project.urls]
 repository = "https://github.com/VolmarrShield/Hamr"

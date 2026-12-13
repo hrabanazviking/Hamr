@@ -37,6 +37,10 @@ No GUI. No Windows dependency. No closed-source lock-in.
 
 ---
 
+## Portraits from image observations
+
+[Write a general portrait recipe](docs/PortraitInstructions.md) to control hair guides, facial proportions, lashes and makeup from local image observations. Start with [the short bob example](examples/portrait-bob.yaml). Hamr accepts typed YAML and builds an editable Blender scene. A vision-capable author supplies the observations. Existing Tsubaki and Camellia recipes use the explicit `tsubaki-v1` profile.
+
 ## ✨ Key Features
 
 - **🎨 MToon Anime Shaders** — Two-tone cel-shading, rim lighting, outline rendering, emission — full VRM MToon spec in pure Python
@@ -53,39 +57,41 @@ No GUI. No Windows dependency. No closed-source lock-in.
 
 ## 🗡️ Quick Start
 
+`astrally` is the primary executable for this checkout. `hamr` remains a compatibility command; Python imports and `python -m hamr.*` are unchanged.
+
 ```bash
-# Install
-pip install hamr
+# Install from this checkout
+python -m pip install .
 
 # Build a character from a preset
-hamr build --preset anime_girl_default
+astrally build --preset anime_girl_default
 
 # Build from a spec file
-hamr build my_character.yaml --out output/
+astrally build my_character.yaml --out output/
 
 # Validate a spec without building
-hamr validate my_character.yaml
+astrally validate my_character.yaml
 
 # Inspect a VRM file
-hamr inspect output/avatar.vrm
+astrally inspect output/avatar.vrm
 
 # Verify a VRM rig
-hamr verify-rig output/avatar.vrm
+astrally verify-rig output/avatar.vrm
 
 # Check your build environment
-hamr check-env
+astrally check-env
 
 # List available presets
-hamr list-presets
+astrally list-presets
 
 # Print version
-hamr version
+astrally version
 
 # Generate documentation
-hamr docs generate
+astrally docs generate
 
 # Run accessibility audit
-hamr docs audit
+astrally docs audit
 ```
 
 See [CLI Reference](#-cli-reference) below for all 9 commands and flags.
@@ -278,15 +284,15 @@ Hamr's CLI provides 9 commands:
 
 | Command | Description |
 |---------|-------------|
-| `hamr build` | Build a character from spec or preset |
-| `hamr validate` | Validate a spec without building |
-| `hamr inspect` | Inspect VRM/GLB file compliance |
-| `hamr list-presets` | List available character presets |
-| `hamr verify-rig` | Verify VRM rig completeness |
-| `hamr check-env` | Check build environment (Blender, VRM addon, GPU) |
-| `hamr version` | Print Hamr version |
-| `hamr docs generate` | Generate documentation files |
-| `hamr docs audit` | Run accessibility & compliance audit |
+| `astrally build` | Build a character from spec or preset |
+| `astrally validate` | Validate a spec without building |
+| `astrally inspect` | Inspect VRM/GLB file compliance |
+| `astrally list-presets` | List available character presets |
+| `astrally verify-rig` | Verify VRM rig completeness |
+| `astrally check-env` | Check build environment (Blender, VRM addon, GPU) |
+| `astrally version` | Print Hamr version |
+| `astrally docs generate` | Generate documentation files |
+| `astrally docs audit` | Run accessibility & compliance audit |
 
 All commands support `--no-color`, `--quiet`, and `--json` flags for accessibility.
 `build` also supports `--preset`, `--spec`, `--skip-stages`, `--dry-run`, and `--budget`.

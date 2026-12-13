@@ -1,0 +1,7 @@
+# Draft and fit garment panels
+
+Trace neck, shoulder, armhole, waist, dart and hem in the approved views. Record measured body paths and ease separately. Establish paired notches from landmarks. Unfold the cloth into individual material and grain regions. Mark hidden darts as inferred. Work in millimetres on the stitch line. Order edge starts counterclockwise and store zero, one or two Bézier handles from start to next start. Separate a dart opening into two measurable edges.
+
+Use craft.panel to create editable non-rendering pattern curves. Align grain with the intended warp. Draw a second offset cut line if a physical pattern is requested. Join rounded concave offsets by hand and check self-intersections. Allowance metadata alone is insufficient for a cutting file. Use opposite edge traversal, consistent notches and intentional ease. Pair every sewn edge exactly once. Subdivide long edges evenly near articulation zones and preserve the panel UV island before draping.
+
+Shape separate mesh panels around the actor or drape them with local Blender cloth tools. Record ordered evaluated boundary vertex chains on each side following the panel direction. The checker reverses B, samples 65 equal arc fractions and compares gaps and lengths. A broken chain requires fixing topology or orientation. Recheck on a stress pose. Validate hems, grain, dart placement and join tangents visually. No automatic flattening or physical sewing is implied.
