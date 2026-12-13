@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally Anime Eyes"
+  short_description: "Fit curved eyelids, lash clusters and blink poses"
+  default_prompt: "Use $astrally-anime-eyes to match the eye shapes in my reference and test the blink."

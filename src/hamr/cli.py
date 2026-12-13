@@ -539,11 +539,15 @@ def main(*, prog: str = "astrally") -> int:
 
     from hamr.costume.cli import register as register_costume
     from hamr.detail.cli import register as register_detail
+    from hamr.direct.cli import register as register_direct
+    from hamr.eyes.cli import register as register_eyes
     from hamr.master.cli import register as register_master
 
     register_costume(subparsers)
     register_master(subparsers)
     register_detail(subparsers)
+    register_direct(subparsers)
+    register_eyes(subparsers)
     args = parser.parse_args()
 
     if not args.command:

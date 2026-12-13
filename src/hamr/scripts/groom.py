@@ -68,6 +68,7 @@ class PortraitGroom:
         self.locks = []
         self.lash_style = None
         self.lids = {}
+        self.sampled_eyes = set()
         self.lid_starts = {}
         self.brows = {}
 
@@ -204,7 +205,8 @@ class PortraitGroom:
         brow = hair_material("Brow fibres", opt, (0.45, 0.21, 0.29), 0.36)
         u = np.linspace(0, 1, 10)
         for side, grid in self.brows.items():
-            self.lashes(side, lashes, portrait)
+            if side not in self.sampled_eyes:
+                self.lashes(side, lashes, portrait)
             r = self.rng.uniform(0.0, 11.5, (280, 1))
             row = r + (0.45 + r * 0.1) * u
             column = (self.rng.uniform(-1.95, 0.3, r.shape) + (2 - r * 0.1) * u) % 8

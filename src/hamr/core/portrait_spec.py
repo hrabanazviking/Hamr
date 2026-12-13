@@ -68,6 +68,20 @@ class EyePanel:
 
 
 @dataclass
+class AtlasFit:
+    template: str
+    width: float = 1
+    tilt_deg: float = 0
+    slope_mix: float = 0.35
+    iris_shift: float = 0
+    aperture: float = 1
+    liner: float = 1
+    flare: float = 1
+    upper_length: float = 1
+    lower_length: float = 1
+
+
+@dataclass
 class EyeFit:
     # Five nonnegative aperture multipliers, always read nose to temple.
     upper: list[float] = field(default_factory=lambda: [1.0] * 5)
@@ -126,7 +140,7 @@ class Portrait:
     references: list[Observation] = field(default_factory=list)
     unknown_views: list[str] = field(default_factory=lambda: list(VIEWS))
     proportions: Proportions = field(default_factory=Proportions)
-    eye_fit: dict[str, EyeFit] = field(default_factory=dict)
+    eye_fit: dict[str, EyeFit | AtlasFit] = field(default_factory=dict)
     lashes: Lashes = field(default_factory=Lashes)
     makeup: Cosmetics = field(default_factory=Cosmetics)
     cut: Cut = field(default_factory=Cut)
@@ -212,6 +226,28 @@ def rows(values, key, count, ranges):
 
 def eye_fit(data, side):
     key = f"portrait.eye_fit.{side}"
+    if isinstance(data, dict) and "template" in data:
+        from hamr.eyes.curves import library
+
+        sampled = AtlasFit(**mapping(data, key, AtlasFit.__dataclass_fields__))
+        require(
+            isinstance(sampled.template, str) and sampled.template in library()[0],
+            key + ".template",
+            "a template ID from astrally eyes list",
+        )
+        for field_name, bounds in {
+            "width": (0.85, 1.12),
+            "tilt_deg": (-5, 5),
+            "slope_mix": (0, 1),
+            "iris_shift": (-0.22, 0.22),
+            "aperture": (0.68, 1.26),
+            "liner": (0.5, 1.6),
+            "flare": (0, 1.5),
+            "upper_length": (0, 1.45),
+            "lower_length": (0, 1.45),
+        }.items():
+            number(getattr(sampled, field_name), key + "." + field_name, *bounds)
+        return sampled
     fit = EyeFit(**mapping(data, key, EyeFit.__dataclass_fields__))
     for name in ("upper", "lower"):
         v = getattr(fit, name)

@@ -546,6 +546,12 @@ def eye(m, s, side, *, stage=None):
 
         fit, width, tilt = aperture(m, side)
 
+    if fit and fit.get("template"):
+        from hamr.eyes.retarget import apply
+
+        apply(m, s, side, fit, width, tilt, face_y)
+        return eyebrow(m, s, side)
+
     brush = fit and fit.get("brush")
 
     def patch(mat, t, z, offset, tint=1.0, lid=False):
@@ -676,6 +682,10 @@ def eye(m, s, side, *, stage=None):
         0.147 + 0.23 * b,
         lid=True,
     )
+    eyebrow(m, s, side)
+
+
+def eyebrow(m, s, side):
     m.lock(
         "Brow",
         [
@@ -1488,6 +1498,10 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
     if not studio:
         m.guides.clear()
     m.place(mesh, obj, unit, names)
+    if general and any(e.get("template") for e in opts.get("eye_fit", {}).values()):
+        from hamr.eyes.retarget import drivers
+
+        drivers(obj)
     if general and any(e.get("travel") for e in opts.get("eye_fit", {}).values()):
         from hamr.scripts.portrait_layers import expression_drivers
 

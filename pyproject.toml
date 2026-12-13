@@ -56,6 +56,10 @@ repository = "https://github.com/VolmarrShield/Hamr"
 issues = "https://github.com/VolmarrShield/Hamr/issues"
 documentation = "https://github.com/VolmarrShield/Hamr#readme"
 
+[tool.setuptools.package-data]
+"hamr.direct" = ["*.mm", "*.metal"]
+"hamr.eyes" = ["data/*.json"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

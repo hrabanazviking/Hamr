@@ -59,6 +59,10 @@ def lids(m, t, side=None):
     _, height, tilt, exponent = m.plan
     dome = np.maximum(0, 1 - t * t) ** exponent
     fit, _, tilt = aperture(m, side)
+    if fit and fit.get("template"):
+        from hamr.eyes.retarget import bounds
+
+        return bounds(fit, m.plan, tilt, t)
     seam = 92 + tilt * t
     if fit:
         seam = seam + lift(fit, t)
