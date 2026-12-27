@@ -2,6 +2,8 @@
 Tests for Hamr preset versioning system (Phase 14 T4).
 """
 
+import json
+
 import pytest
 from copy import deepcopy
 
@@ -285,6 +287,42 @@ class TestComparePresets:
         assert len(result["different"]) > 0
         # Name will differ
         assert "name" in result["different"] or "name" in result["matching"]
+
+    @pytest.mark.parametrize(
+        ("spec_a", "spec_b", "expected"),
+        [
+            ({"optional": None}, {"optional": None},
+             {"matching": ["optional"], "different": [], "details": {}}),
+            ({"optional": 1}, {"optional": 2},
+             {"matching": [], "different": ["optional"],
+              "details": {"optional": {"a": 1, "b": 2}}}),
+            ({}, {"optional": None},
+             {"matching": [], "different": ["optional"],
+              "details": {"optional": {"a": None, "b": None,
+                                       "a_present": False, "b_present": True}}}),
+            ({"optional": None}, {},
+             {"matching": [], "different": ["optional"],
+              "details": {"optional": {"a": None, "b": None,
+                                       "a_present": True, "b_present": False}}}),
+            ({}, {"optional": 0},
+             {"matching": [], "different": ["optional"],
+              "details": {"optional": {"a": None, "b": 0,
+                                       "a_present": False, "b_present": True}}}),
+            ({}, {}, {"matching": [], "different": [], "details": {}}),
+        ],
+    )
+    def test_compare_field_presence(self, monkeypatch, spec_a, spec_b, expected) -> None:
+        for name, spec in (("test_presence_a", spec_a), ("test_presence_b", spec_b)):
+            monkeypatch.setitem(CHARACTER_PRESETS, name, {
+                "name": name,
+                "display_name": name,
+                "description": "Synthetic comparison fixture",
+                "spec": spec,
+            })
+
+        result = compare_presets("test_presence_a", "test_presence_b")
+        assert result == expected
+        assert json.loads(json.dumps(result)) == expected
 
     def test_raises_for_unknown_preset(self) -> None:
         with pytest.raises(KeyError):

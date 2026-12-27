@@ -235,7 +235,10 @@ def compare_presets(name_a: str, name_b: str) -> dict:
         A dict with:
         - ``"matching"`` — list of top-level spec keys that are identical.
         - ``"different"`` — list of top-level spec keys that differ.
-        - ``"details"`` — per-key breakdown of what changed.
+        - ``"details"`` — per-key breakdown of what changed, with values
+          ``a`` and ``b``. When a key is absent on one side, both
+          ``a_present`` and ``b_present`` are included to distinguish
+          absence from an explicit None (JSON null).
 
     Raises:
         KeyError: If either name is not a known preset.
@@ -249,13 +252,17 @@ def compare_presets(name_a: str, name_b: str) -> dict:
 
     all_keys = sorted(set(list(spec_a.keys()) + list(spec_b.keys())))
     for key in all_keys:
+        present_a = key in spec_a
+        present_b = key in spec_b
         val_a = spec_a.get(key)
         val_b = spec_b.get(key)
-        if val_a == val_b:
+        if present_a == present_b and val_a == val_b:
             matching.append(key)
         else:
             different.append(key)
             details[key] = {"a": val_a, "b": val_b}
+            if present_a != present_b:
+                details[key].update(a_present=present_a, b_present=present_b)
 
     return {
         "matching": matching,
