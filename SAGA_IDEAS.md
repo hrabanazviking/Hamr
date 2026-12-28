@@ -193,3 +193,17 @@ Default branch `Development` at [`11493a4616e2`](https://github.com/hrabanazviki
 8. In profile_from_spec, ensure texture resolution and hair volume inputs are valid numeric values before evaluating rank thresholds, returning a descriptive validation issue for malformed values; test invalid strings, NaN and ordinary typed values.
 9. In profile_from_spec, flag specifications exceeding even the highest profile's documented texture or clothing bounds instead of treating cloud recommendation as guaranteed compatibility; test a maximum supported and a deliberately oversized synthetic spec.
 10. In validate_profile_compatibility, align its style vocabulary explicitly with profile_from_spec via a shared canonical style alias map; test supported canonical values and a representative alias through both functions.
+
+## 2026-12-28
+
+Default branch `Development` at [`51a1dfd42d5c`](https://github.com/hrabanazviking/Hamr/tree/51a1dfd42d5c2f63e00986ad67cb3bfbd6ce7e56); active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/hamr/core/gpu_profiles.py.
+
+1. In src/hamr/core/gpu_profiles.py profile_to_budget, reconcile the docstring's stated 2× Blender timeout with the actual 2.5× emitted value via an explicitly versioned conversion law; test all three profiles' timeout ratios.
+2. In src/hamr/core/gpu_profiles.py auto_detect_profile, add a separate detected-hardware evidence record rather than labeling every ARM host Pi 5 and every 64 GiB host cloud without distinction; simulate ARM workstation, x86 high-memory and unavailable probe outcomes.
+3. In src/hamr/core/gpu_profiles.py validate_profile_compatibility, handle nested body.hair separately or remove the unused hair_spec assignment by explicit documented normalization, ensuring anisotropic checks agree for accepted top-level and nested shape contracts; test each representation.
+4. In src/hamr/core/gpu_profiles.py validate_profile_compatibility, model memory estimate separately from build-time heuristic when the spec actually declares relevant dimensions; distinguish unknown budget from measured compatibility in synthetic rows.
+5. In src/hamr/core/gpu_profiles.py profile_from_spec, integrate the existing SSS and anisotropic feature-gate requirements into recommendation rather than recommending a profile that its own validator rejects solely for those requested features; test minimum texture and enabled shading flags.
+
+Limitations: Static source review only; no tests run or repository changes.
