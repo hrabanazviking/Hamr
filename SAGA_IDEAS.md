@@ -207,3 +207,20 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/ham
 5. In src/hamr/core/gpu_profiles.py profile_from_spec, integrate the existing SSS and anisotropic feature-gate requirements into recommendation rather than recommending a profile that its own validator rejects solely for those requested features; test minimum texture and enabled shading flags.
 
 Limitations: Static source review only; no tests run or repository changes.
+
+## 2026-12-29
+
+Default branch `Development` at [`6c0dcd0787a5`](https://github.com/hrabanazviking/Hamr/tree/6c0dcd0787a581ee0e68bc854ea71e4b91d59ecc); active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/hamr/cli.py cmd_verify_rig, cmd_docs, cmd_docs_audit, cmd_list_presets, cmd_build..
+
+1. In src/hamr/cli.py cmd_verify_rig, apply strict naming-issue policy before JSON, quiet and human output branches so the same rig has one verdict independent of presentation; compare exit statuses and result payload across all three modes.
+2. In cmd_verify_rig, default naming_issues access consistently to an empty list in strict human branch just as JSON does, or validate report shape explicitly; stub a valid report missing optional naming issues.
+3. In cmd_docs, return a JSON success envelope with output directory and generation outcome under --json rather than no success body; verify stdout parses for successful and failing mocked generator.
+4. In cmd_docs_audit, align quiet output with the documented quiet contract while retaining an actionable exit status for critical issues; capture stdout and exit code in clean and critical mocked runs.
+5. In cmd_docs_audit, include an aggregate critical/warning/info summary in the JSON envelope so machine callers needn't recompute the reduction used for exit status; fixture two module results.
+6. In cmd_list_presets, make output order stable by canonical preset keys across equivalent registries constructed in different order; verify snapshots for body and character modes.
+7. In cmd_build, resolve preset temp spec into an exclusively created temporary path rather than the fixed .hamr_<name>_preset.yaml under output; two simultaneous same-preset fixture builds cannot overwrite one another.
+8. In cmd_build, validate the option combination of supplied positional spec and --preset before printing a preset announcement so users receive a clear ambiguity error or documented overlay semantics; check both, either and neither.
+
+Limitations: Static source review only; no tests run or repository changes.
