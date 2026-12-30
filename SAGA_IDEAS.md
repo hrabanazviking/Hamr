@@ -224,3 +224,44 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/ham
 8. In cmd_build, validate the option combination of supplied positional spec and --preset before printing a preset announcement so users receive a clear ambiguity error or documented overlay semantics; check both, either and neither.
 
 Limitations: Static source review only; no tests run or repository changes.
+
+
+## 2026-12-30
+
+Default branch `Development` at [`5a93ad05f269`](https://github.com/hrabanazviking/Hamr/tree/5a93ad05f26992284973c74a03c4b7f916b9d01b); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/hamr/cli.py, src/hamr/core/a11y.py; cumulative ledger; second sample: src/hamr/core/errors.py
+
+1. **src/hamr/core/a11y.py format_table** — Calculate terminal display cell width rather than Python character length, and pad stripped width independently of ANSI formatting
+   - Payoff: Fixes misaligned table columns for color, combining glyphs and wide characters
+   - Check: Compare ASCII, colored text, accented combining and wide CJK fixture rows.
+2. **src/hamr/core/a11y.py format_table** — Distinguish empty headers from missing or extra row cells by validating cardinality at the API boundary
+   - Payoff: Prevents silently dropped columns in presentation
+   - Check: Fixture empty headers, extra cell and correctly sized rows.
+3. **src/hamr/core/a11y.py format_json_output** — Set an explicit nonfinite-number policy for both layouts
+   - Payoff: Prevents emitting JSON that strict machine consumers cannot parse
+   - Check: Fixture NaN, infinity, and finite numbers under both layouts.
+4. **src/hamr/core/a11y.py format_error** — Share one suggestion lookup implementation with get_actionable_suggestion
+   - Payoff: Avoids drift between two equivalent MRO fallback implementations
+   - Check: Custom error subclass with registered parent must return same suggestion through both APIs.
+5. **src/hamr/core/a11y.py format_table** — Normalize or escape embedded line breaks in cells under a documented multiline policy
+   - Payoff: Preserves predictable row structure for long diagnostics
+   - Check: Fixture cell containing newline and normal neighboring row.
+6. **src/hamr/cli.py cmd_check_env** — Report a separate required build-script readiness flag rather than basing exit status solely on Blender availability
+   - Payoff: Prevents a positive readiness verdict from concealing unavailable essential build artifacts
+   - Check: Stub Blender available but build_script false versus both present.
+7. **src/hamr/core/errors.py SpecValidationError.__init__** — Copy the provided errors list on construction or store immutable tuple
+   - Payoff: Keeps exception diagnostics stable after callers modify original lists
+   - Check: Construct exception, mutate input list and compare details.
+8. **src/hamr/core/errors.py BuildError and ExportError** — Expose stage and detail attributes through a typed diagnostic serializer distinct from rendered exception text
+   - Payoff: Preserves structured recovery evidence otherwise lost in generic formatting
+   - Check: Fixture build-stage error and export detail.
+9. **src/hamr/core/errors.py AssetNotFoundError** — Include normalized optional asset role independent of physical path in diagnostics
+   - Payoff: Lets callers distinguish missing texture from missing mesh without guessing from filename
+   - Check: Fixture same path suffix but different expected asset roles.
+10. **src/hamr/core/errors.py SpecValidationError.__str__** — Handle multi-line individual field errors with consistent bullet continuation indentation
+   - Payoff: Keeps multiple validation findings readable without merging them
+   - Check: Fixture two findings including one multiline item.
+
+Coverage note: Static source review only; no executions or writes. Ten distinct new proposals; sampled, not exhaustive.
+
