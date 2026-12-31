@@ -265,3 +265,28 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Code: src/ham
 
 Coverage note: Static source review only; no executions or writes. Ten distinct new proposals; sampled, not exhaustive.
 
+
+
+## 2026-12-31
+
+Default branch `Development` at [`1d46816a0517`](https://github.com/hrabanazviking/Hamr/tree/1d46816a0517d480ebd7e34ca6f4a0721acfe78e); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinned-source sample and cumulative idea-ledger comparison. No execution.
+
+1. **src/hamr/export/animation_clips.py validate_clip** — Check each transform has three finite components
+   - Payoff: Avoid malformed accessor values
+   - Check: Synthetic short and NaN tuples.
+2. **src/hamr/export/animation_clips.py keyframes_to_dict** — Use canonical bone aliases consistently to maintain stable track identities
+   - Payoff: Prevents redundant tracks under alternate names
+   - Check: Fixture equivalent alias and canonical track.
+3. **src/hamr/export/animation_clips.py keyframes_to_dict** — Detect an entirely constant default animation and return explicit empty-track status
+   - Payoff: Clarifies why no channels were produced
+   - Check: Compare default-only and moving clips.
+4. **src/hamr/export/animation_clips.py keyframes_to_dict** — Preserve declared frame-rate and duration in validation metadata with sample span
+   - Payoff: Allows clients to diagnose truncated animation coverage
+   - Check: Fixture partial track ending before clip duration.
+5. **src/hamr/export/animation_clips.py clip_to_gltf_animation** — Add per-clip count of resolved and unresolved channel targets in result diagnostics
+   - Payoff: Makes quality checks machine-readable
+   - Check: Fake armature with one absent target.
+
+Coverage note: 5 qualifying public proposals; bounded sample, no code changes or tests executed.
