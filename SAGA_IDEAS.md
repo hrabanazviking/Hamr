@@ -290,3 +290,43 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinne
    - Check: Fake armature with one absent target.
 
 Coverage note: 5 qualifying public proposals; bounded sample, no code changes or tests executed.
+
+
+## 2027-01-01
+
+Default branch `Development` at [`458c64346368`](https://github.com/hrabanazviking/Hamr/tree/458c64346368c8bdef036240748d57fee3a0428f); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinned-source sample and cumulative idea-ledger comparison. No execution.
+
+1. **src/hamr/export/vrm.py setup_vrm_humanoid** — Mapping admission summary: Return requested, recognized and actually assigned humanoid mapping counts as optional result metadata
+   - Payoff: Avoids conflating configuration attempt with observed mapping success
+   - Check: Fake addon dictionary containing only subset of requested slots..
+2. **src/hamr/export/vrm.py setup_vrm_humanoid** — Empty mapping semantics: Distinguish explicitly empty mapping from omitted default mapping
+   - Payoff: Preserves explicit caller choices
+   - Check: Compare None and empty mapping in fake armature fixture..
+3. **src/hamr/export/vrm.py setup_vrm_expressions** — Expression preflight: Validate proposed shape key references against mesh before replacing existing expression binds
+   - Payoff: Avoids partial updates on incomplete spec
+   - Check: Fake mesh with valid and missing key references..
+4. **src/hamr/export/vrm.py setup_vrm_expressions** — Expression weight policy: Check weights for finite supported values with an actionable per-expression diagnostic
+   - Payoff: Keeps invalid values outside add-on bind state
+   - Check: Fixture finite limits and NaN..
+5. **src/hamr/export/vrm.py setup_vrm_metadata** — Metadata outcome contract: Report addon metadata capability absent distinctly from successful write
+   - Payoff: Prevents optimistic result in incomplete Blender environment
+   - Check: Fake armature without VRM extension and one with extension..
+6. **src/hamr/export/vrm.py setup_vrm_look_at** — Eye mapping validation: Verify configured eye bone names against armature before marking setup successful
+   - Payoff: Makes optional eye configuration meaningful
+   - Check: Fake rig missing one named eye versus valid pair..
+7. **src/hamr/export/animation_clips.py keyframes_to_dict** — Chronological channel emission: Sort each bone's keyframes by time without mutating source clip and preserve transform association
+   - Payoff: Produces deterministic sampler order on out-of-order imports
+   - Check: Shuffle three unique-time fixture keyframes and compare channel data..
+8. **src/hamr/export/animation_clips.py keyframes_to_dict** — Loop discontinuity diagnostic: Compare first and final transforms for looped clips as advisory metadata
+   - Payoff: Helps identify visible jumps before rendering
+   - Check: Fixture seamless and discontinuous clips..
+9. **src/hamr/export/animation_clips.py keyframes_to_dict** — Interpolation contract: Allow explicit interpolation metadata per supported channel rather than always hardcoding LINEAR
+   - Payoff: Supports deliberate stepped animation without changing defaults
+   - Check: Fixture stepped versus default linear clip..
+10. **src/hamr/export/first_person.py FirstPersonConfig.validate** — Offset arity validation: Require exactly three finite offset coordinates before serialization
+   - Payoff: Keeps camera offset contract fixed
+   - Check: Fixture two, three and four components plus NaN..
+
+Coverage note: 10 qualifying public proposals; bounded sample, no code changes or tests executed.
